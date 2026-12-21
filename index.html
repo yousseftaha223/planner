@@ -467,20 +467,20 @@ body.tbdrag .tbb{opacity:.85}
 .tbcol{flex:0 0 auto}
 .tbch{font-size:8px;color:var(--mut);text-align:center;padding:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tbrow2{display:flex;align-items:flex-start;gap:3px}
-.tblabw{position:relative;width:26px;flex:0 0 26px}
-.tbl2{position:absolute;inset-inline-start:0;width:26px;text-align:center;font-size:8px;color:var(--mut);letter-spacing:-.3px;
+.tblabw{position:relative;width:28px;flex:0 0 28px}
+.tbl2{position:absolute;inset-inline-start:0;width:28px;text-align:center;font-size:8px;color:var(--mut);letter-spacing:-.3px;
   transform:translateY(-50%);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbcol2{position:relative;width:56px;flex:0 0 56px;border-radius:8px;background:var(--card2);overflow:hidden}
+.tbcol2{position:relative;width:62px;flex:0 0 62px;border-radius:8px;background:var(--card2);overflow:hidden}
 @media(min-width:820px){.tbcol2{width:104px;flex:0 0 104px}.tblabw{width:38px;flex:0 0 38px}.tbl2{width:38px;font-size:9px}}
 .tbc2{position:absolute;inset-inline:0;border-top:1px dashed var(--line);opacity:.6}
 .tbc2.h{opacity:1;border-top-style:solid}
 .tbc2.o{background:rgba(0,0,0,.022)}
 [data-theme=dark] .tbc2.o{background:rgba(255,255,255,.028)}
 .tbc2.over{background:var(--accsoft);box-shadow:inset 0 0 0 2px var(--acc)}
-.tbb2{position:absolute;inset-inline:3px;border-radius:8px;padding:3px 6px;overflow:hidden;
+.tbb2{position:absolute;inset-inline:3px;border-radius:8px;padding:5px 5px 3px;overflow:hidden;
   border:1px solid var(--tc);border-inline-start:4px solid var(--tc);background:var(--tcb);z-index:2;
   display:flex;flex-direction:column;gap:1px;justify-content:flex-start;touch-action:pan-y;cursor:grab}
-.tbb2 b{font-size:9.5px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;
+.tbb2 b{font-size:9px;font-weight:600;line-height:1.28;overflow:hidden;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .tbb2 span{font-size:8px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbb2.done{opacity:.45}
@@ -489,7 +489,11 @@ body.tbdrag .tbb{opacity:.85}
 .tbh2::after{content:'';position:absolute;left:50%;margin-left:-9px;width:18px;height:3px;border-radius:2px;
   background:var(--tc);opacity:.55}
 .tbh2.hs::after{top:2px}.tbh2.he::after{bottom:2px}
+.tbb2.cont-b{border-bottom-style:dashed;border-bottom-width:2px}
+.tbb2.cont-t{border-top-style:dashed;border-top-width:2px}
 .tbnow2{position:absolute;inset-inline:0;height:2px;background:var(--acc2);z-index:4}
+.tbnow2 i{position:absolute;inset-inline-start:2px;top:-7px;width:14px;height:14px;border-radius:50%;
+  background:var(--acc2);box-shadow:0 0 0 3px var(--card)}
 .tbnow2::before{content:'';position:absolute;inset-inline-start:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc2)}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
@@ -1451,7 +1455,7 @@ function timelineView(){
     const cs=c*PER,ce=Math.min(SLOTS,(c+1)*PER);
     let lab='',cells='';
     for(let idx=cs;idx<ce;idx++){const r=idx-cs,m=start+idx*30;
-      if(m%60===0)lab+=`<span class="tbl2" style="top:${r*ROW}px">${arNum(to12(hmOf(m)))}</span>`;
+      if(c===0&&m%60===0)lab+=`<span class="tbl2" style="top:${r*ROW}px">${arNum(to12(hmOf(m)))}</span>`;
       cells+=`<i class="tbc2${m%60===0?' h':''}${Math.floor(m/60)%2===0?' o':''}" data-slot="${idx}" style="top:${r*ROW}px;height:${ROW}px"></i>`;}
     let blocks='';
     timed.forEach(x=>{
@@ -1459,14 +1463,15 @@ function timelineView(){
       const a=Math.max(sIdx,cs),b=Math.min(eIdx,ce);if(b<=a)return;
       const st=starsOf(x.t),done=(x.t.status||0)===3;
       const first=a===sIdx,last=b===eIdx;
-      blocks+=`<div class="tbb2 s${st}${done?' done':''}" data-act="tbedit" data-id="${x.t.id}" style="top:${(a-cs)*ROW}px;height:${(b-a)*ROW-2}px">
+      const tall=(b-a)>=4;
+      blocks+=`<div class="tbb2 s${st}${done?' done':''}${first?'':' cont-t'}${last?'':' cont-b'}" data-act="tbedit" data-id="${x.t.id}" style="top:${(a-cs)*ROW}px;height:${(b-a)*ROW-2}px">
         ${first?'<i class="tbh2 hs" data-h="s"></i>':''}${last?'<i class="tbh2 he" data-h="e"></i>':''}
-        <b>${esc(x.t.title)}</b>${first?`<span>${to12(x.t.at)} · ${arNum(x.dur)}د</span>`:''}</div>`;});
+        ${first?`<b>${esc(x.t.title)}</b>`:''}${(first&&tall)?`<span>${to12(x.t.at)} · ${arNum(x.dur)}د</span>`:''}</div>`;});
     const rng=arNum(to12(hmOf(start+cs*30)));
     const nowIn=(nm>=start&&nm<=end)?Math.floor((nm-start)/30):-1;
-    const nowHere=(nowIn>=cs&&nowIn<ce)?`<div class="tbnow2" style="top:${(nowIn-cs)*ROW}px"></div>`:'';
+    const nowHere=(nowIn>=cs&&nowIn<ce)?`<div class="tbnow2" style="top:${(nowIn-cs)*ROW}px"><i></i></div>`:'';
     cols+=`<div class="tbcol"><div class="tbch">${rng}</div>
-      <div class="tbrow2"><div class="tblabw">${lab}</div>
+      <div class="tbrow2">${c===0?`<div class="tblabw">${lab}</div>`:''}
         <div class="tbcol2" data-col="${c}" style="height:${(ce-cs)*ROW}px">${cells}${blocks}${nowHere}</div></div></div>`;}
   const unplaced=(d.tasks||[]).filter(t=>!t.at).map((t,i)=>({t:t,i:i})).sort((a,b)=>starsOf(b.t)-starsOf(a.t));
   const side=unplaced.length?unplaced.map(o=>{const t=o.t,st=starsOf(t);
