@@ -116,8 +116,10 @@ h1 em{font-style:normal;color:var(--acc)}
 .fda{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;
   transition:transform .2s;opacity:.7}
 .fdbtn[aria-expanded=true] .fda{transform:rotate(180deg)}
-.fdmenu{position:absolute;inset-inline:0;top:calc(100% + 6px);background:var(--card);border:1px solid var(--line);
-  border-radius:14px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.18);max-height:min(70vh,420px);overflow:auto;z-index:41}
+.fdpop{position:fixed;z-index:9999;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;padding:6px;box-shadow:0 18px 44px rgba(0,0,0,.22);max-height:min(70vh,420px);overflow:auto;
+  animation:pop .16s ease both}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .fdopt{display:flex;align-items:center;gap:9px;width:100%;font-family:inherit;font-size:12.5px;font-weight:600;
   padding:9px 10px;border-radius:10px;background:transparent;border:0;color:var(--ink);cursor:pointer;text-align:start}
 .fdopt svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
@@ -125,7 +127,7 @@ h1 em{font-style:normal;color:var(--acc)}
 .fdopt i{font-style:normal;color:var(--acc);font-weight:700}
 .fdopt.on{background:var(--accsoft);color:var(--acc)}
 .fdopt:active{background:var(--chip)}
-[data-theme=dark] .fdmenu{box-shadow:0 18px 40px rgba(0,0,0,.55)}
+[data-theme=dark] .fdpop{background:#0A2330;border-color:rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.6)}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}
 .ch{display:flex;align-items:center;gap:5px;font-size:12.5px;padding:8px 12px;border-radius:999px;
   background:var(--chip);border:1px solid var(--line);color:var(--mut);cursor:pointer;transition:.2s;font-family:inherit;font-weight:600}
@@ -1533,7 +1535,7 @@ window.__dayWrite=function(patch,dateKey){
 let THEME=(function(){try{return localStorage.getItem('yt_theme')||'light';}catch(e){return 'light';}})();
 let TAB='today';
 let THT=0;
-let ADDOPEN=false,FILTOPEN=false,WKFOLD=false;
+let ADDOPEN=false,FILTOPEN=false,WKFOLD=false,FDPOS=null;
 let EDIT=null;
 let UNDO=null;
 let TOAST=null,TOASTT=null;
@@ -1597,9 +1599,7 @@ function filterDrop(){
       <b>${esc(on[1])}</b>
       <svg class="fda" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
     </button>
-    ${FILTOPEN?`<div class="fdmenu" role="listbox">${opts.map(([f,label,icon])=>
-      `<button class="fdopt${(S.filter||'')===f?' on':''}" data-act="fset" data-f="${f}" role="option">${icon?icon:''}<span>${esc(label)}</span>${(S.filter||'')===f?'<i>✓</i>':''}</button>`).join('')}</div>`:''}
-  </div>`;
+  </div>${FILTOPEN?dropPop():''}`;
 }
 function weekKeys(){
   const ws=S.weekStart==null?6:S.weekStart,t=today();
@@ -1632,6 +1632,16 @@ function secWeek(){
       <div class="wksum"><i>${arNum(done)} خلصوا</i><i>${arNum(rest)} لسه</i><i>${arNum(late)} اتأجلوا</i></div>
       ${body}</div>`:''}
   </div>`;
+}
+function dropPop(){
+  const opts=filterOpts(),p=FDPOS||{top:120,left:16,width:280,bottom:0};
+  const below=window.innerHeight-p.top-12,above=p.bottom-12;
+  const flip=below<280&&above>below;
+  const maxH=Math.max(170,Math.min(430,flip?above:below));
+  const st=(flip?('bottom:'+Math.round(p.bottom)+'px'):('top:'+Math.round(p.top)+'px'))
+    +';left:'+Math.round(p.left)+'px;width:'+Math.round(p.width)+'px;max-height:'+Math.round(maxH)+'px';
+  return `<div class="fdpop" style="${st}" role="listbox">${opts.map(([f,label,icon])=>
+    `<button class="fdopt${(S.filter||'')===f?' on':''}" data-act="fset" data-f="${f}" role="option">${icon?icon:''}<span>${esc(label)}</span>${(S.filter||'')===f?'<i>✓</i>':''}</button>`).join('')}</div>`;
 }
 function matchFilter(t){
   if(!S.filter)return true;
@@ -2090,7 +2100,7 @@ function mergeImport(o){
 }
 document.addEventListener('click',e=>{
   if(SEL&&!e.target.closest('.tblk')){SEL=null;paint();}
-  if(FILTOPEN&&!e.target.closest('.fdrop')){FILTOPEN=false;paint();}
+  if(FILTOPEN&&!e.target.closest('.fdrop')&&!e.target.closest('.fdpop')){FILTOPEN=false;paint();}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,d=day(K());
   if(a==='geosearch'){const q=((document.getElementById('splace')||{}).value||'').trim();
@@ -2134,7 +2144,10 @@ document.addEventListener('click',e=>{
     toast(off===0?'نزلت النهاردة':off===1?'نزلت بكرة':'نزلت بعده');return;}
   if(a==='sheetbg'){if(e.target===b){EDIT=null;TBS=null;paint();}return;}
   if(a==='closedit'){EDIT=null;paint();return;}
-  if(a==='fdrop'){FILTOPEN=!FILTOPEN;paint();return;}
+  if(a==='fdrop'){
+    if(!FILTOPEN){const r=b.getBoundingClientRect();
+      FDPOS={top:r.bottom+6,left:r.left,width:r.width,bottom:window.innerHeight-r.top+6};}
+    FILTOPEN=!FILTOPEN;paint();return;}
   if(a==='fset'){S.filter=b.dataset.f||'';S.filterDay=K();FILTOPEN=false;WKFOLD=false;save();paint();return;}
   if(a==='wkfold'){WKFOLD=!WKFOLD;paint();return;}
   if(a==='undo'){undoStep();return;}
@@ -2310,6 +2323,9 @@ document.addEventListener('change',e=>{
       save();paint();toast('اتضاف '+n+' مهمة من '+nDays+' يوم');};
     r.readAsText(f);}
 });
+/* close the sections popover on scroll/resize */
+window.addEventListener('scroll',()=>{if(FILTOPEN){FILTOPEN=false;paint();}},{passive:true});
+window.addEventListener('resize',()=>{if(FILTOPEN){FILTOPEN=false;paint();}});
 /* ---------- timeline drag + resize (single column) ---------- */
 document.addEventListener('pointerdown',e=>{
   if(!document.getElementById('tline'))return;
