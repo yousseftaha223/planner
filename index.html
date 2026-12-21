@@ -748,13 +748,13 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .tstripcol{inset-inline-start:auto;inset-inline-end:-54px}
 .tlab{inset-inline-start:auto;inset-inline-end:-54px}
 /* block controls */
-.tbctl{position:absolute;inset-inline-start:4px;top:4px;display:flex;gap:4px;z-index:7}
+.tbctl{position:absolute;inset-inline-start:auto;inset-inline-end:4px;top:4px;display:flex;flex-direction:row-reverse;gap:4px;z-index:7}
 .tbctl button{width:22px;height:22px;border-radius:7px;font-size:12px;line-height:1;font-family:inherit;
   display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid transparent}
 .tbctl button.ok{background:#2E8B52;color:#fff;border-color:#2E8B52}
 .tbctl button.no{background:#C63B2E;color:#fff;border-color:#C63B2E}
 .tbctl button:active{transform:scale(.94)}
-.tblk.sel{padding-inline-start:56px}
+.tblk.sel{padding-inline-start:0;padding-inline-end:58px}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
@@ -1806,11 +1806,12 @@ function timelineView(){
   const k=K(),d=day(k);
   const wk=(d.sleep&&validHM(d.sleep.wake))?d.sleep.wake:(S.wake||wakeAvg().hm||'06:00');
   const bd=(d.sleep&&validHM(d.sleep.bed))?d.sleep.bed:(S.bed||'03:00');
-  let start=Math.floor(tmin(wk)/30)*30,end=tmin(bd);
+  let start=Math.floor(tmin(wk)/60)*60,end=Math.ceil(tmin(bd)/60)*60;
   if(end<=start)end+=1440;
-  const timed=(d.tasks||[]).filter(t=>t.at).map(t=>{const s0=Math.round(tmin(t.at)/30)*30;
+  const timed=(d.tasks||[]).filter(t=>t.at).map(t=>{let s0=Math.round(tmin(t.at)/30)*30;
+    if(s0<start&&s0+1440<=end)s0+=1440;
     return{t:t,st:s0,dur:Math.max(30,Math.ceil(totalMins(t)/30)*30)};});
-  timed.forEach(x=>{if(x.st<start)start=Math.floor(x.st/30)*30;if(x.st+x.dur>end)end=Math.ceil((x.st+x.dur)/30)*30;});
+  timed.forEach(x=>{if(x.st<start)start=Math.floor(x.st/60)*60;if(x.st+x.dur>end)end=Math.ceil((x.st+x.dur)/60)*60;});
   const SLOTS=Math.round((end-start)/30);
   TBSTART=start;TBSLOTS=SLOTS;TBROW=window.innerWidth<560?26:30;
   const ROW=TBROW;
@@ -1845,7 +1846,7 @@ function timelineView(){
   return `<div class="wrap">
     ${topBar()}
     <h1 class="up d1">خط <em>اليوم</em></h1>
-    <div class="up d1 sub">من ${to12(wk)} لـ ${to12(bd)} · ${arNum(timed.length)} بلوك · ${arNum(unplaced.length)} من غير وقت</div>
+    <div class="up d1 sub">من ${to12(hmOf(start))} لـ ${to12(hmOf(end))} · ${arNum(timed.length)} بلوك · ${arNum(unplaced.length)} من غير وقت</div>
     <div class="card tcard up d2"><div class="tline" id="tline" style="height:${SLOTS*ROW}px"><div class="tstripcol"></div>${rows}${blocks}${nowLine}</div></div>
     <div class="tbhint">اسحب البلوك لفوق أو تحت تنقله، واسحب طرفه من فوق أو تحت تطوّله أو تقصّره. دوسة على البلوك تفتح التعديل السريع.</div>
     <div class="tbcard up d3"><div class="tbh2">مهام النهاردة من غير وقت <span>${arNum(unplaced.length)}</span></div>${side}</div>
