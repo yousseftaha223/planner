@@ -130,6 +130,8 @@ h1 em{font-style:normal;color:var(--acc)}
 .fdopt span{flex:1}
 .fdopt i{font-style:normal;color:var(--acc);font-weight:700}
 .fdopt.on{background:var(--accsoft);color:var(--acc)}
+.fdopt.sub{padding-inline-start:30px;font-weight:500;font-size:12px;opacity:.92}
+.fdopt.sub svg{opacity:.6}
 .fdopt:active{background:var(--chip)}
 [data-theme=dark] .fdpop{background:var(--pop);border-color:rgba(255,255,255,.14);box-shadow:0 18px 44px rgba(0,0,0,.6)}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:11px}
@@ -1175,9 +1177,26 @@ const AR_SH=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
 const AR_M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const DOMAINS=['مذاكرة','جامعة','موجة','أوردرات','سناكس','قراءة','تعافي','جيم','بيت','إدارة'];
 const EXTRA=['تدوين','عناية'];
-const DOM_ICON={'مذاكرة':'📚','جامعة':'🎓','موجة':'🌊','أوردرات':'📦','سناكس':'🍫','قراءة':'📖','تعافي':'🌱','جيم':'🏋️','بيت':'🏠','إدارة':'🗂️','تدوين':'✍️','عناية':'🧴'};
+const DOM_ICON={'مذاكرة':'📚','جامعة':'🎓','موجة':'🌊','أوردرات':'📦','سناكس':'🍫','قراءة':'📖','تعافي':'🌱','جيم':'🏋️','بيت':'🏠','إدارة':'🗂️','تدوين':'✍️','عناية':'🧴','تحضير الأوردرات':'🧾','تسليم الأوردرات':'🚚','ميتنج':'🤝','كتابة':'✍️','سناكس طب':'🍫','دراسة':'📚','موجة':'🌊','تعافي':'🌱'};
 const GROUPS={'تعافي':['تعافي','قراءة','تدوين','عناية']};
 const groupOf=d=>{for(const g in GROUPS)if(GROUPS[g].includes(d))return g;return d;};
+const TREE=[
+  {big:'دراسة',kids:['جامعة','مذاكرة']},
+  {big:'موجة',kids:['تصوير','تحضير الأوردرات','تسليم الأوردرات']},
+  {big:'تعافي',kids:['جيم','قراءة','ميتنج','كتابة']},
+  {big:'سناكس طب',kids:[]}
+];
+const LEAFMAP={'مذاكرة':'مذاكرة','جامعة':'جامعة','موجة':'تصوير','تصوير':'تصوير','منتج':'تصوير','محتوى موجة':'تصوير',
+  'أوردرات':'تسليم الأوردرات','تحضير الأوردرات':'تحضير الأوردرات','تسليم الأوردرات':'تسليم الأوردرات',
+  'جيم':'جيم','قراءة':'قراءة','ميتنج':'ميتنج','كتابة':'كتابة','تدوين':'كتابة','تعافي':'كتابة','عناية':'كتابة',
+  'سناكس':'سناكس طب','سناكس طب':'سناكس طب','بيت':'بيت','إدارة':'إدارة'};
+function leafOf(t){const d=(t&&t.domain)||'إدارة';return LEAFMAP[d]||d;}
+function bigOfLeaf(l){for(let i=0;i<TREE.length;i++){if(TREE[i].kids.indexOf(l)>=0)return TREE[i].big;}return l;}
+function bigOf(t){return bigOfLeaf(leafOf(t));}
+function leafList(){const o=[];TREE.forEach(b=>{if(b.kids.length)b.kids.forEach(k=>o.push(k));else o.push(b.big);});return o;}
+function migrateDomains(){let ch=false;
+  Object.keys(S.days||{}).forEach(k=>{((S.days[k]||{}).tasks||[]).forEach(t=>{const l=leafOf(t);if(l!==t.domain){t.domain=l;ch=true;}});});
+  return ch;}
 const FKEYS=['مذاكرة','جامعة','موجة','أوردرات','سناكس','تعافي','جيم','إدارة'];
 const SUP=[{id:'creatine',label:'كرياتين',note:'كل يوم'},{id:'iron',label:'حديد',note:'يوم ويوم'},
   {id:'omega',label:'أوميجا ٣ + فيتامين د',note:'أيام مفيش حديد'},{id:'mag',label:'ماغنيسيوم + مالتي ريلاكس',note:'بعد التمرين، قبل النوم'}];
@@ -1243,7 +1262,7 @@ function purgeDead(){
     const before=d.tasks.length;d.tasks=d.tasks.filter(t=>!t.id||!dm[t.id]);if(d.tasks.length!==before)ch=true;});
   return ch;
 }
-(function bootTombs(){try{S.del=tombMerge(readDelKey(),S.del||{});if(purgeDead()||pruneEmptyDays())save();}catch(e){}})();
+(function bootTombs(){try{S.del=tombMerge(readDelKey(),S.del||{});if(purgeDead()||pruneEmptyDays()||migrateDomains())save();}catch(e){}})();
 (function fixHabits(){if(!Array.isArray(S.habits))return;
   const h=S.habits.find(x=>x.id==='h0');
   if(h&&/الصلوات/.test(h.label||'')){h.label='صلاة';h.anchor='في وقتها';save();}})();
@@ -1519,8 +1538,10 @@ function stripHtml(d){
 }
 
 
-const SHORT={'مذاكرة':'مذاكرة','جامعة':'جامعة','قراءة':'قراءة','سناكس':'سناكس','أوردرات':'تسليم أوردر',
- 'موجة':'موجة','تصوير':'تصوير','منتج':'منتج','جيم':'جيم','تعافي':'تعافي','بيت':'بيت','إدارة':'إدارة'};
+const SHORT={'مذاكرة':'مذاكرة','جامعة':'جامعة','قراءة':'قراءة','سناكس':'سناكس','سناكس طب':'سناكس',
+ 'أوردرات':'تسليم أوردر','تحضير الأوردرات':'تحضير أوردر','تسليم الأوردرات':'تسليم أوردر',
+ 'موجة':'موجة','تصوير':'تصوير','منتج':'تصوير','جيم':'جيم','ميتنج':'ميتنج','كتابة':'كتابة',
+ 'تعافي':'تعافي','تدوين':'كتابة','عناية':'كتابة','بيت':'بيت','إدارة':'إدارة'};
 function shortOf(t){const dm=(t&&t.domain)||'';return SHORT[dm]||(dm?dm.split(/\s+/)[0].slice(0,12):'مهمة');}
 function chipList(tasks,fixed,big){
   const list=(tasks||[]).filter(t=>t!==fixed&&t!==big).map(t=>({t:t,lab:shortOf(t),done:(t.status||0)===3}));
@@ -1537,13 +1558,12 @@ function chipList(tasks,fixed,big){
 }
 const CATS=[['مذاكرة','#2F6FC4'],['سناكس','#C07800'],['موجة','#7C5CBF'],['محتوى موجة','#C0508F'],['مواعيد','#C63B2E'],['تانية','#8A8F98']];
 function catOf(t){
-  const dm=t.domain||'';
-  if(t.fixed)return 'مواعيد';
-  if(dm==='مذاكرة'||dm==='جامعة'||dm==='قراءة')return 'مذاكرة';
-  if(dm==='سناكس')return 'سناكس';
-  if(dm==='أوردرات')return 'موجة';
-  if(dm==='موجة'||dm==='تصوير'||dm==='منتج')return 'محتوى موجة';
-  if(dm==='جيم'||dm==='تعافي')return 'مواعيد';
+  if(t&&t.fixed)return 'مواعيد';
+  const b=bigOf(t),l=leafOf(t);
+  if(b==='دراسة')return 'مذاكرة';
+  if(b==='سناكس طب')return 'سناكس';
+  if(b==='موجة')return 'محتوى موجة';
+  if(b==='تعافي')return 'مواعيد';
   return 'تانية';
 }
 function donutHtml(d){
@@ -1654,20 +1674,42 @@ function navBar(){
   return `<div class="nav"><div class="in">${items.map(([id,l,ic])=>
     `<button class="${TAB===id?'on':''}" data-act="tab" data-t="${id}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</button>`).join('')}</div></div>`;
 }
+function periodTasks(){
+  if(TAB==='week'){const out=[];weekKeys().forEach(k=>{const d=S.days[k];if(d&&Array.isArray(d.tasks))d.tasks.forEach(t=>out.push(t));});return out;}
+  const d=S.days[K()];return (d&&Array.isArray(d.tasks))?d.tasks:[];
+}
 function filterOpts(){
-  return [['','كل الأقسام',null]].concat(FKEYS.map(f=>[f,f,ic(f,15)])).concat([['__late','متأخرات',null]]);
+  const leaves={};periodTasks().forEach(t=>{const l=leafOf(t);leaves[l]=(leaves[l]||0)+1;});
+  const opts=[['','كل الأقسام',0]];
+  TREE.forEach(b=>{
+    const kids=b.kids.length?b.kids:[b.big];
+    const present=kids.filter(k=>leaves[k]);
+    if(!present.length)return;
+    opts.push(['b:'+b.big,b.big,0]);
+    if(b.kids.length)present.forEach(k=>opts.push(['s:'+k,k,1]));
+  });
+  Object.keys(leaves).forEach(l=>{
+    if(bigOfLeaf(l)!==l)return;
+    if(TREE.some(b=>b.big===l))return;
+    opts.push(['b:'+l,l,0]);
+  });
+  opts.push(['__late','متأخرات',0]);
+  return opts;
 }
 function filterLabel(){
-  const o=filterOpts().find(x=>x[0]===(S.filter||''));
-  return o?o[1]:'كل الأقسام';
+  const f=S.filter||'';
+  if(!f)return 'كل الأقسام';
+  if(f==='__late')return 'متأخرات';
+  const o=filterOpts().find(x=>x[0]===f);
+  if(o)return o[1];
+  return f.indexOf('b:')===0||f.indexOf('s:')===0?f.slice(2):f;
 }
 function filterDrop(){
-  const opts=filterOpts();
-  const on=opts.find(x=>x[0]===(S.filter||''))||opts[0];
+  const f=S.filter||'',on=filterOpts().find(x=>x[0]===f);
   return `<div class="fdrop up d2">
-    <button class="fdbtn${S.filter?' on':''}" data-act="fdrop" aria-haspopup="listbox" aria-expanded="${FILTOPEN?'true':'false'}">
-      <span class="fdi">${on[2]||'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>'}</span>
-      <b>${esc(on[1])}</b>
+    <button class="fdbtn${f?' on':''}" data-act="fdrop" aria-haspopup="listbox" aria-expanded="${FILTOPEN?'true':'false'}">
+      <span class="fdi">${(on&&ic(on[1],16))||'<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>'}</span>
+      <b>${esc(filterLabel())}</b>
       <svg class="fda" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
     </button>
   </div>${FILTOPEN?dropPop():''}`;
@@ -1683,19 +1725,20 @@ function secWeek(){
   if(!f||f==='__late')return '';
   const rows=[];
   weekKeys().forEach(k=>{const dd=S.days[k];if(!dd||!Array.isArray(dd.tasks))return;
-    dd.tasks.forEach(t=>{if(groupOf(t.domain||'إدارة')!==f)return;rows.push({k:k,t:t});});});
+    dd.tasks.forEach(t=>{if(!matchFilter(t))return;rows.push({k:k,t:t});});});
   const done=rows.filter(r=>(r.t.status||0)===3).length;
   const late=rows.filter(r=>(r.t.status||0)<3&&(r.t.moved||0)>0).length;
   const rest=rows.length-done-late;
+  const nm=filterLabel();
   const body=rows.length?rows.map(r=>{const t=r.t,st=t.status||0;
     const tag=st===3?['تمت ✓','done']:((t.moved||0)>0?['اتأجلت','late']:['متعملتش','open']);
     const dd=parseKey(r.k);
     return `<div class="wkrow ${tag[1]}"><span class="wkd">${AR_SH[dd.getDay()]}</span><b>${esc(t.title)}</b><i>${tag[0]}</i></div>`;}).join('')
-    :`<div class="empty" style="padding:8px 0">مفيش مهام ${esc(f)} في الأسبوع ده.</div>`;
+    :`<div class="empty" style="padding:8px 0">مفيش مهام ${esc(nm)} في الأسبوع ده.</div>`;
   return `<div class="wkpanel up d3">
     <button class="wkbtn" data-act="wkfold" aria-expanded="${WKFOLD?'true':'false'}">
-      <span class="wki">${ic(f,15)||''}</span>
-      <b>مهام ${esc(f)} طول الأسبوع</b>
+      <span class="wki">${ic(nm,15)||''}</span>
+      <b>مهام ${esc(nm)} طول الأسبوع</b>
       <span class="wkn">${arNum(rows.length)}</span>
       <svg class="wka" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></svg>
     </button>
@@ -1711,13 +1754,25 @@ function dropPop(){
   const maxH=Math.max(170,Math.min(430,flip?above:below));
   const st=(flip?('bottom:'+Math.round(p.bottom)+'px'):('top:'+Math.round(p.top)+'px'))
     +';left:'+Math.round(p.left)+'px;width:'+Math.round(p.width)+'px;max-height:'+Math.round(maxH)+'px';
-  return `<div class="fdpop" style="${st}" role="listbox">${opts.map(([f,label,icon])=>
-    `<button class="fdopt${(S.filter||'')===f?' on':''}" data-act="fset" data-f="${f}" role="option">${icon?icon:''}<span>${esc(label)}</span>${(S.filter||'')===f?'<i>✓</i>':''}</button>`).join('')}</div>`;
+  return `<div class="fdpop" style="${st}" role="listbox">${opts.map(([f,label,depth])=>
+    `<button class="fdopt${depth?' sub':''}${(S.filter||'')===f?' on':''}" data-act="fset" data-f="${f}" role="option">${ic(label,15)}<span>${esc(label)}</span>${(S.filter||'')===f?'<i>✓</i>':''}</button>`).join('')}</div>`;
+}
+function domOptions(cur){
+  let out='';
+  TREE.forEach(b=>{
+    if(!b.kids.length){out+=`<option ${cur===b.big?'selected':''}>${b.big}</option>`;return;}
+    out+='<optgroup label="'+b.big+'">'+b.kids.map(k=>`<option ${cur===k?'selected':''}>${k}</option>`).join('')+'</optgroup>';
+  });
+  ['بيت','إدارة'].forEach(x=>{out+=`<option ${cur===x?'selected':''}>${x}</option>`;});
+  return out;
 }
 function matchFilter(t){
-  if(!S.filter)return true;
-  if(S.filter==='__late')return (t.moved||0)>0;
-  return groupOf(t.domain||'إدارة')===S.filter;
+  const f=S.filter||'';
+  if(!f)return true;
+  if(f==='__late')return (t.moved||0)>0;
+  if(f.indexOf('b:')===0)return bigOf(t)===f.slice(2);
+  if(f.indexOf('s:')===0)return leafOf(t)===f.slice(2);
+  return leafOf(t)===f||bigOf(t)===f;
 }
 /* ---------- today ---------- */
 function todayView(){
@@ -1785,7 +1840,7 @@ function todayView(){
         <div class="addform ${ADDOPEN?'open':''}">
           <input id="nt" placeholder="اسم المهمة…">
           <div class="row" style="margin-top:8px">
-            <select id="ndom" style="flex:1">${DOMAINS.concat(EXTRA).map(x=>`<option>${x}</option>`).join('')}</select>
+            <select id="ndom" style="flex:1">${domOptions(null)}</select>
             <select id="nbig" style="flex:1"><option value="">مهمة عادية</option><option value="1">★ مهمة كبيرة</option></select></div>
           <div class="row" style="margin-top:8px">
             <div style="flex:1"><input id="nmins" type="number" inputmode="numeric" min="0" max="1440" placeholder="وقت متوقع (دقايق)"><span class="thint" id="nminshint">تقديري ~ ${arNum(histEst('مذاكرة').mins)} د</span></div>
@@ -1833,7 +1888,7 @@ function editSheet(){
       <label>اسم المهمة</label><input id="et" value="${esc(t.title)}">
       <div class="row" style="margin-top:8px">
         <div style="flex:1"><label>التصنيف</label>
-          <select id="edom">${DOMAINS.concat(EXTRA).map(x=>`<option ${x===(t.domain||'إدارة')?'selected':''}>${x}</option>`).join('')}</select></div>
+          <select id="edom">${domOptions(t.domain||'إدارة')}</select></div>
         <div style="flex:1"><label>الحجم</label>
           <select id="ebig"><option value="" ${!t.big?'selected':''}>عادية</option><option value="1" ${t.big?'selected':''}>★ كبيرة</option></select></div>
       </div>
