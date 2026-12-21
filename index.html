@@ -1002,8 +1002,19 @@ function estMins(t){if(t&&t.mins)return t.mins;const s=arNum(t&&t.max||'');if(!s
   if(/نص/.test(s))total+=30;return Math.round(total);}
 const tripMins=t=>t&&t.out?2*(S.tripMin||30):0;
 const totalMins=t=>estMins(t)+tripMins(t);
+
+const HEAVY=['مذاكرة','جامعة','قراءة','سناكس','موجة','تصوير','منتج'];
+function isHeavy(t){
+  if(!t)return false;
+  const dm=t.domain||'';
+  if(t.out)return false;
+  if(/ميتنج|ميتينج|تسليم|أوردر|اوردر/.test(t.title||''))return false;
+  return HEAVY.indexOf(dm)>-1;
+}
+const heavyMins=t=>isHeavy(t)?estMins(t):0;
+
 function dayLoad(d){const live=(d.tasks||[]).filter(t=>(t.status||0)<3);
-  return{big:live.filter(t=>t.big),floors:live.filter(t=>!t.big),mins:live.reduce((a,t)=>a+totalMins(t),0),cap:S.dayCap||300};}
+  return{big:live.filter(t=>t.big),floors:live.filter(t=>!t.big),mins:live.reduce((a,t)=>a+heavyMins(t),0),cap:S.dayCap||300};}
 const planPct=d=>{const t=d.tasks||[];if(!t.length)return 0;
   const W={0:0,1:.3,2:.6,3:1};return Math.round(100*t.reduce((s,x)=>s+W[x.status||0],0)/t.length);};
 const habitsList=()=>S.habits||[];
@@ -1345,7 +1356,7 @@ function matchFilter(t){
 function todayView(){
   const k=K(),d=day(k),dt=today(),np=nextPrayer(),pt=prayerTimes(dt,S.city.lat,S.city.lon);
   let rows=sortRows(d.tasks.map((t,i)=>({t,i})).filter(r=>matchFilter(r.t)));
-  const fmins=rows.reduce((a,r)=>a+totalMins(r.t),0);
+  const fmins=rows.reduce((a,r)=>a+heavyMins(r.t),0);
   const doneN=rows.filter(r=>r.t.status===3).length;
   const p=planPct(d),hp=habitsPct(d),over=fmins>(S.dayCap||300);
   const L=dayLoad(d);
@@ -1401,7 +1412,7 @@ function todayView(){
     <div class="stats up d2">
       <div class="st"><span>العادات</span><b>${hp}%</b></div>
       <div class="st"><span>المكملات</span><b>${arNum(supDone(d,k))}/${arNum(supDueCount(k))}</b></div>
-      <div class="st"><span>وقت اليوم</span><b class="${over?'over':''}">${arNum(fmins)}<small> د</small></b></div>
+      <div class="st"><span>وقت الشغل الثقيل</span><b class="${over?'over':''}">${arNum(fmins)}<small> د</small></b></div>
     </div>
     <div class="chips up d2">${filterChips()}</div>
     <div class="sect up d3"><div class="hd"><h2>مهام النهاردة</h2><span>${arNum(doneN)}/${arNum(rows.length)}</span></div>
@@ -1604,7 +1615,7 @@ function meView(){
       <div class="row" style="margin-top:12px"><div style="flex:1"><label>أقصى دقايق شغل في اليوم</label><input id="scap" type="number" inputmode="numeric" min="30" max="1440" value="${S.dayCap}"></div>
         <div style="flex:1"><label>مشوار كفر الزيات (رايح بس)</label><input id="strip" type="number" inputmode="numeric" min="5" max="180" value="${S.tripMin}"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" data-act="savesettings">حفظ</button></div>
-      <div class="note" style="margin-top:8px">ده تنبيه مش منع: لو مهامك عدّت الرقم، التطبيق بيعلّم وقت اليوم بالأحمر ويقولك إن اليوم مش واقعي — مش بيمنعك من حاجة.<br>والمشوار بيتحسب رايح جاي، يعني ٣٠ معناها ٦٠ دقيقة على أي مهمة برّه البيت.</div>
+      <div class="note" style="margin-top:8px">الرقم ده بيحسب الشغل الثقيل بس: مذاكرة، أفكار وسكريبتات، تصوير ومونتاج. المشاوير وتسليم الأوردر والميتنجز مش بتتحسب فيه (بتظهر في الجدول عادي).<br>وده تنبيه مش منع: لو مهامك عدّت الرقم، التطبيق بيعلّم وقت اليوم بالأحمر ويقولك إن اليوم مش واقعي — مش بيمنعك من حاجة.<br>والمشوار بيتحسب رايح جاي، يعني ٣٠ معناها ٦٠ دقيقة على أي مهمة برّه البيت.</div>
     </div>
 
     <div class="card up d3"><div class="hd"><h2>المواقيت</h2></div>
