@@ -305,6 +305,76 @@ select option,select optgroup{color:#141414;background:#FFFFFF}
 [data-theme=dark] select{color:#EAF6F5;background:#0E2130}
 [data-theme=dark] select option{color:#141414;background:#FFFFFF}
 input[type=time],input[type=number]{color:var(--ink);background:var(--card2)}
+
+/* place search + settings */
+.searchbox{display:flex;gap:8px;align-items:center}
+.searchbox input{flex:1}
+.results{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;
+  min-height:44px;text-align:right;padding:8px 12px;border-radius:var(--rs);border:1px solid var(--line);
+  background:var(--card2);color:var(--ink);font-family:inherit;font-size:12.5px;cursor:pointer}
+.res:hover{border-color:var(--acc)}
+.res i{font-style:normal;font-size:10.5px;color:var(--mut);flex:0 0 auto}
+.place-now{margin-top:10px;font-size:12.5px;color:var(--mut)}
+.place-now b{color:var(--ink)}
+.ptimes{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:12px;color:var(--mut)}
+.ptimes b{color:var(--acc);font-weight:700;margin-left:4px}
+.adv{margin-top:14px}
+.adv summary{cursor:pointer;font-size:12px;color:var(--mut);min-height:44px;display:flex;align-items:center}
+@media (min-width:1024px){
+  .me-wrap{columns:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 22px;
+    max-width:1040px;align-items:start}
+  .me-wrap>*{column-span:none;margin-bottom:0}
+  .me-wrap>.top,.me-wrap>h1{grid-column:1/-1}
+  .goals-wrap{columns:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:22px;
+    max-width:1100px;align-items:start}
+  .goals-wrap>*{column-span:none;margin-bottom:0}
+  .goals-wrap>.top,.goals-wrap>h1,.goals-wrap>.sub{grid-column:1/-1}
+}
+
+/* settings v2 */
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.segb{flex:1 1 auto;min-height:44px;padding:0 12px;border-radius:var(--rs);border:1px solid var(--line);
+  background:var(--card2);color:var(--mut);font-family:inherit;font-size:12.5px;cursor:pointer}
+.segb.on{background:var(--acc);color:#fff;border-color:transparent;font-weight:700}
+[data-theme=dark] .segb.on{color:#03202A}
+.switchrow{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;
+  padding:6px 2px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);
+  font-family:inherit;font-size:13px;cursor:pointer;text-align:right}
+.switchrow:last-of-type{border-bottom:0}
+.sw{width:44px;height:26px;border-radius:999px;background:var(--ringbg);position:relative;transition:.2s;flex:0 0 auto}
+.sw i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.sw.on{background:var(--green)}
+.sw.on i{right:21px}
+[data-theme=dark] .sw.on{background:var(--acc)}
+/* font size */
+body.fs-s{font-size:14px}
+body.fs-s .task .ti{font-size:13.5px}
+body.fs-s .hb .hl{font-size:12px}
+body.fs-s .task .mt{font-size:11px}
+body.fs-s .note{font-size:10.5px}
+body.fs-s h1{font-size:22px}
+body.fs-l{font-size:16.5px}
+body.fs-l .task .ti{font-size:17px}
+body.fs-l .hb .hl{font-size:14px}
+body.fs-l .task .mt{font-size:13px}
+body.fs-l .note{font-size:12.5px}
+body.fs-l h1{font-size:30px}
+
+/* me page columns */
+.me-col{display:contents}
+@media (min-width:1024px){
+  .me-wrap{display:flex;flex-wrap:wrap;gap:20px 22px;max-width:1040px;align-items:flex-start}
+  .me-wrap>.top,.me-wrap>h1{flex:0 0 100%}
+  .me-col{display:flex;flex-direction:column;gap:20px;flex:1 1 0;min-width:0}
+  .me-col .card{margin-bottom:0}
+}
+h1{line-height:1.8;padding-top:2px}
+
+/* smart time input */
+.tinput{font-variant-numeric:tabular-nums;letter-spacing:.3px}
+.thint{display:block;font-size:10.5px;color:var(--acc);margin-top:4px;min-height:13px}
 </style></head><body><div id="app"></div><script>/* ---------- data core (shared by all directions) ---------- */
 const KEY='yt_dir_v1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -324,7 +394,8 @@ const TYPES=['جامعة','تصوير','منتج'];
 const FORBID={'جامعة':'ممنوع بلوكات مذاكرة طويلة — اليوم متقطّع','تصوير':'ممنوع مذاكرة عميقة','منتج':'ممنوع المشاوير والميتنجات — يوم إنتاج'};
 
 function blank(){return{v:1,name:'يوسف',city:{lat:30.871744,lon:30.826868,label:'قليب ابيار، كفر الزيات'},
-  wake:'11:30',bed:'03:00',dayCap:300,tripMin:30,moveGoal:210,days:{},types:{},wheel:{},filter:'',filterDay:''};}
+  wake:'11:30',bed:'03:00',dayCap:300,tripMin:30,moveGoal:210,days:{},types:{},wheel:{},filter:'',filterDay:'',
+  show:{supp:true,habits:true,sleep:true,dump:true},fs:'n',sort:'add',weekStart:1,method:'5',reminder:'11:30',reminderSeen:''};}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(blank(),r);}catch(e){}return blank();}
 const S=load();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
@@ -374,7 +445,10 @@ function egyptTz(d){const y=d.getFullYear();
   const lf=new Date(y,3,30);while(lf.getDay()!==5)lf.setDate(lf.getDate()-1);
   const lt=new Date(y,9,31);while(lt.getDay()!==4)lt.setDate(lt.getDate()-1);
   return(d>=lf&&d<addDays(lt,1))?3:2;}
-function prayerTimes(d,lat,lon){const tz=egyptTz(d);
+const PMETHODS=[['5','الهيئة المصرية العامة للمساحة',19.5,17.5],['3','رابطة العالم الإسلامي',18,17],
+  ['4','أم القرى — مكة',18.5,'90'],['2','ISNA — أمريكا الشمالية',15,15],['1','كراتشي',18,18],['13','تركيا — ديانت',18,17]];
+function pmethod(id){return PMETHODS.find(x=>x[0]===String(id||S.method||'5'))||PMETHODS[0];}
+function prayerTimes(d,lat,lon,method){const tz=egyptTz(d);const M=pmethod(method);
   const{decl,EqT}=sunPos(julian(d.getFullYear(),d.getMonth()+1,d.getDate())+0.5);
   const dhuhr=12+tz-lon/15-EqT;
   const T=a=>{const c=(-Math.sin(rad(a))-Math.sin(rad(lat))*Math.sin(rad(decl)))/(Math.cos(rad(lat))*Math.cos(rad(decl)));
@@ -382,8 +456,9 @@ function prayerTimes(d,lat,lon){const tz=egyptTz(d);
   const asrAng=deg(Math.atan(1/(1+Math.tan(rad(Math.abs(lat-decl))))));
   const out={};const put=(k,v)=>{if(v==null){out[k]=null;return;}let t=((v%24)+24)%24;const h=Math.floor(t);let mm=Math.round((t-h)*60);
     out[k]=mm===60?{h:h+1,m:0}:{h,m:mm};};
-  put('fajr',dhuhr-T(19.5));put('sunrise',dhuhr-T(0.833));put('dhuhr',dhuhr);
-  put('asr',dhuhr+T(-asrAng));put('maghrib',dhuhr+T(0.833));put('isha',dhuhr+T(17.5));return out;}
+  put('fajr',dhuhr-T(M[2]));put('sunrise',dhuhr-T(0.833));put('dhuhr',dhuhr);
+  put('asr',dhuhr+T(-asrAng));const mg=dhuhr+T(0.833);put('maghrib',mg);
+  put('isha',typeof M[3]==='number'?dhuhr+T(M[3]):mg+M[3]/60);return out;}
 const PR=[['fajr','الفجر'],['sunrise','الشروق'],['dhuhr','الظهر'],['asr','العصر'],['maghrib','المغرب'],['isha','العشاء']];
 const pstr=p=>p?pad(p.h)+':'+pad(p.m):'--:--';
 function nextPrayer(){const now=new Date(),t=prayerTimes(now,S.city.lat,S.city.lon);
@@ -462,8 +537,41 @@ function lastBackup(){try{const a=JSON.parse(localStorage.getItem(BAK)||'[]');re
   Object.keys(S.days||{}).forEach(k=>{(S.days[k].tasks||[]).forEach(t=>{if(!t.id){t.id=uid();ch=true;}});});
   if(S.filterDay!==K()){if(S.filter){S.filter='';ch=true;}S.filterDay=K();ch=true;}
   Object.keys(S.types||{}).forEach(k=>{if(!FORBID[S.types[k]]){S.types[k]='منتج';ch=true;}});
+  if(!S.show){S.show={supp:true,habits:true,sleep:true,dump:true};ch=true;}
+  if(!S.fs){S.fs='n';ch=true;}
+  if(!S.sort){S.sort='add';ch=true;}
+  if(S.weekStart==null){S.weekStart=1;ch=true;}
+  if(!S.method){S.method='5';ch=true;}
+  if(!S.reminder){S.reminder='11:30';ch=true;}
+  if(!S.city||!S.city.label||/القاهرة/.test(S.city.label)){
+    S.city={label:'قليب ابيار — كفر الزيات',lat:30.871744,lon:30.826868};ch=true;}
   if(ch)save();
 })();
+
+/* ---------- smart time input ---------- */
+function to12(hm){if(!/^\d{1,2}:\d{2}$/.test(String(hm||'')))return '';
+  let[h,m]=hm.split(':').map(Number);const ap=h<12?'ص':'م';let hh=h%12;if(hh===0)hh=12;
+  return pad(hh)+':'+pad(m)+' '+ap;}
+function parseTime(v){
+  let s=String(v==null?'':v).trim();if(!s)return null;
+  s=s.replace(/[٠-٩]/g,d=>ARN.indexOf(d));
+  const pm=/م/.test(s)||/pm/i.test(s),am=/ص/.test(s)||/am/i.test(s);
+  s=s.replace(/[^0-9.:]/g,'');
+  if(!s)return null;
+  let h=0,m=0;
+  if(s.indexOf('.')>-1){const p=s.split('.');h=parseInt(p[0]||'0',10);
+    const b=p[1]||'';
+    if(!b)m=0;else if(b.length>=2)m=parseInt(b.slice(0,2),10);
+    else m=(b==='5')?30:parseInt(b,10)*10;}
+  else if(s.indexOf(':')>-1){const p=s.split(':');h=parseInt(p[0]||'0',10);m=parseInt((p[1]||'0').slice(0,2),10);}
+  else{h=parseInt(s,10);m=0;}
+  if(isNaN(h)||isNaN(m)||m<0||m>59||h<0||h>24)return null;
+  if(pm&&h<12)h+=12;
+  if(am&&h===12)h=0;
+  if(h===24)h=0;
+  if(h>23)return null;
+  return pad(h)+':'+pad(m);
+}
 
 /* ---------- theme + shell ---------- */
 let THEME=(function(){try{return localStorage.getItem('yt_theme')||'light';}catch(e){return 'light';}})();
@@ -519,7 +627,9 @@ function matchFilter(t){
 /* ---------- today ---------- */
 function todayView(){
   const k=K(),d=day(k),dt=today(),np=nextPrayer(),pt=prayerTimes(dt,S.city.lat,S.city.lon);
-  const rows=d.tasks.map((t,i)=>({t,i})).filter(r=>matchFilter(r.t));
+  let rows=d.tasks.map((t,i)=>({t,i})).filter(r=>matchFilter(r.t));
+  if(S.sort==='time')rows.sort((a,b)=>{const A=a.t.at||'99:99',B=b.t.at||'99:99';return A<B?-1:A>B?1:0;});
+  else if(S.sort==='domain')rows.sort((a,b)=>DOMAINS.indexOf(a.t.domain||'إدارة')-DOMAINS.indexOf(b.t.domain||'إدارة'));
   const fmins=rows.reduce((a,r)=>a+totalMins(r.t),0);
   const doneN=rows.filter(r=>r.t.status===3).length;
   const p=planPct(d),hp=habitsPct(d),over=fmins>(S.dayCap||300);
@@ -536,7 +646,7 @@ function todayView(){
           ${t.moved?`<span>اتنقلت ${arNum(t.moved)}×</span>`:''}</div>
         <div class="mta">
           <button class="trip ${t.out?'on':''}" data-act="trip" data-i="${i}">${t.out?'مشوار':'+ مشوار'}</button>
-          <button class="trip ${t.at?'on':''}" data-act="at" data-i="${i}">${t.at?'⏱ '+t.at:'⏱ وقت'}</button>
+          <button class="trip ${t.at?'on':''}" data-act="at" data-i="${i}">${t.at?'⏱ '+to12(t.at):'⏱ وقت'}</button>
           <button class="trip" data-act="move" data-i="${i}" aria-label="انقلها لبكرة" title="انقلها لبكرة">بكرة →</button>
         </div></div>
       <div class="acts">
@@ -593,7 +703,7 @@ function todayView(){
             <select id="nbig" style="flex:1"><option value="">مهمة عادية</option><option value="1">★ مهمة كبيرة</option></select></div>
           <div class="row" style="margin-top:8px">
             <input id="nmins" type="number" inputmode="numeric" min="0" max="1440" placeholder="وقت متوقع (دقايق)" style="flex:1">
-            <input id="nat" type="time" style="flex:1"></div>
+            <div style="flex:1"><input id="nat" class="tinput" inputmode="numeric" placeholder="الوقت: 3.30 أو 10 م"><span class="thint" data-for="nat"></span></div></div>
           <div class="row" style="margin-top:8px">
             <input id="nmin" placeholder="الحد الأدنى (٣ صفحات)" style="flex:1">
             <input id="nfirst" placeholder="أصغر خطوة للبدء (٢ د)" style="flex:1"></div>
@@ -603,24 +713,24 @@ function todayView(){
         </div>
       </div>
     </div>
-    <div class="sect up d3"><div class="hd"><h2>المكملات</h2><span>${arNum(supDone(d,k))}/${arNum(supDueCount(k))}</span></div>
+    ${S.show.supp?`<div class="sect up d3"><div class="hd"><h2>المكملات</h2><span>${arNum(supDone(d,k))}/${arNum(supDueCount(k))}</span></div>
       <div class="supp">${supps}</div>
-      ${offSupp?`<div class="note">مش النهاردة: ${esc(offSupp)}</div>`:''}</div>
-    <div class="sect up d4"><div class="hd"><h2>العادات</h2><span>${hp}%</span></div><div class="habs">${habits}</div></div>
-    <div class="sect up d3"><div class="hd"><h2>النوم والمزاج</h2><span>${sleepTxt(d)}</span></div>
+      ${offSupp?`<div class="note">مش النهاردة: ${esc(offSupp)}</div>`:''}</div>`:''}
+    ${S.show.habits?`<div class="sect up d4"><div class="hd"><h2>العادات</h2><span>${hp}%</span></div><div class="habs">${habits}</div></div>`:''}
+    ${S.show.sleep?`<div class="sect up d3"><div class="hd"><h2>النوم والمزاج</h2><span>${sleepTxt(d)}</span></div>
       <div class="card">
-        <div class="row"><div style="flex:1"><label>نمت الساعة (٢٤ ساعة)</label><input id="bed" inputmode="numeric" placeholder="03:00" value="${d.sleep.bed||''}"></div>
-          <div style="flex:1"><label>صحيت الساعة</label><input id="wake" inputmode="numeric" placeholder="11:30" value="${d.sleep.wake||''}"></div>
+        <div class="row"><div style="flex:1"><label>نمت الساعة</label><input id="bed" class="tinput" inputmode="numeric" placeholder="3 أو 3.30 أو 11 م" value="${to12(d.sleep.bed)}"><span class="thint" data-for="bed"></span></div>
+          <div style="flex:1"><label>صحيت الساعة</label><input id="wake" class="tinput" inputmode="numeric" placeholder="11.5 أو 11 ص" value="${to12(d.sleep.wake)}"><span class="thint" data-for="wake"></span></div>
           <button class="btn" data-act="savesleep" style="margin-top:14px">حفظ</button></div>
         <div class="note" style="margin-top:8px">بننام مش عشان نرتاح بس — النوم هو اللي بيثبّت المذاكرة وبيظبط المزاج بكرة.</div>
         <div class="row" style="margin-top:12px;gap:6px">${['سيء','وحش','عادي','كويس','جامد'].map((l,i)=>
           `<button class="mini mood ${d.mood===i?'on':''}" data-act="mood" data-v="${i}">${l}</button>`).join('')}</div>
-      </div></div>
-    <div class="sect up d4"><div class="hd"><h2>فضّي دماغك</h2><span>${(d.dump||[]).length?arNum(d.dump.length):''}</span></div>
+      </div></div>`:''}
+    ${S.show.dump?`<div class="sect up d4"><div class="hd"><h2>فضّي دماغك</h2><span>${(d.dump||[]).length?arNum(d.dump.length):''}</span></div>
       <textarea id="dmp" placeholder="اكتب أي حاجة في دماغك…"></textarea>
       <div class="row" style="margin-top:7px"><button class="mini" data-act="dumpadd">احفظها</button>
         <span class="note">وبعدين حوّلها لمهمة بزرار.</span></div>
-      <div style="margin-top:8px">${dump}</div></div>
+      <div style="margin-top:8px">${dump}</div></div>`:''}
   </div>${navBar()}`;
 }
 /* ---------- edit sheet ---------- */
@@ -640,7 +750,7 @@ function editSheet(){
       </div>
       <div class="row" style="margin-top:8px">
         <div style="flex:1"><label>وقت متوقع (دقايق)</label><input id="emins" type="number" inputmode="numeric" min="0" max="1440" value="${t.mins||''}"></div>
-        <div style="flex:1"><label>ساعة البلوك</label><input id="eat" type="time" value="${t.at||''}"></div>
+        <div style="flex:1"><label>ساعة البلوك</label><input id="eat" class="tinput" inputmode="numeric" placeholder="3.30 أو 10 م" value="${to12(t.at)}"><span class="thint" data-for="eat"></span></div>
       </div>
       <div class="row" style="margin-top:8px">
         <div style="flex:1"><label>الحد الأدنى</label><input id="emin" value="${esc(t.min||'')}"></div>
@@ -660,7 +770,8 @@ function sleepTxt(d){const b=d.sleep&&d.sleep.bed,w=d.sleep&&d.sleep.wake;
 /* ---------- week ---------- */
 function weekView(){
   const base=parseKey(S.activeDay||K());
-  const start=addDays(base,-((base.getDay()+1)%7));
+  const ws=Number(S.weekStart==null?1:S.weekStart);
+  const start=addDays(base,-((base.getDay()-ws+7)%7));
   const days=Array.from({length:7},(_,i)=>addDays(start,i));
   const sel=dkey(base);
   const strip=days.map(dt=>{const kk=dkey(dt),dd=S.days[kk]||{tasks:[]},pr=planPct(dd),ty=typeOf(kk);
@@ -717,7 +828,7 @@ function goalsView(){
   const rows=DOMAINS.map(dm=>`<div class="slider-row"><span>${dm}</span>
     <input type="range" min="0" max="10" step="1" value="${w[dm]||0}" data-act="wheel" data-d="${dm}">
     <b id="sv-${dm}">${arNum(w[dm]||0)}</b></div>`).join('');
-  return `<div class="wrap">${topBar()}
+  return `<div class="wrap goals-wrap">${topBar()}
     <h1 class="up d1">عجلة <em>الحياة</em></h1>
     <div class="up d1 sub">درجتك <b id="wscore">${arNum(wheelScore())}</b> من ١٠ · ${AR_M[new Date().getMonth()]}</div>
     <div class="card up d2"><svg class="wheel" id="wheel" viewBox="0 0 300 300"></svg></div>
@@ -740,37 +851,96 @@ function drawWheel(){
   svg.innerHTML=s;
 }
 /* ---------- me ---------- */
+function seg(act,cur,opts){return `<div class="seg">${opts.map(([v,l])=>
+  `<button class="segb ${String(cur)===String(v)?'on':''}" data-act="${act}" data-v="${v}">${l}</button>`).join('')}</div>`;}
+function sw(act,key,on,label){return `<button class="switchrow" data-act="${act}" data-k="${key}">
+  <span>${label}</span><span class="sw ${on?'on':''}"><i></i></span></button>`;}
 function meView(){
   const b=lastBackup();
-  return `<div class="wrap">${topBar()}
+  const pt=prayerTimes(today(),S.city.lat,S.city.lon);
+  const times=PR.map(([key,label])=>`<span class="pt"><b>${label}</b> ${pstr(pt[key])}</span>`).join('');
+  return `<div class="wrap me-wrap">${topBar()}
     <h1 class="up d1">أنا و<em>الإعدادات</em></h1>
+    <div class="me-col">
     <div class="card up d2"><div class="hd"><h2>بياناتك</h2></div>
       <label>الاسم</label><input id="sname" value="${esc(S.name)}">
-      <label>المدينة (لمواقيت الصلاة)</label><input id="scity" value="${esc(S.city.label)}">
-      <div class="row"><div style="flex:1"><label>خط العرض</label><input id="slat" inputmode="decimal" value="${S.city.lat}"></div>
-        <div style="flex:1"><label>خط الطول</label><input id="slon" inputmode="decimal" value="${S.city.lon}"></div></div>
-      <div class="row"><div style="flex:1"><label>سقف اليوم (دقيقة)</label><input id="scap" type="number" inputmode="numeric" min="30" max="1440" value="${S.dayCap}"></div>
+      <label>المكان (لمواقيت الصلاة)</label>
+      <div class="searchbox"><input id="splace" placeholder="اكتب المدينة أو القرية…" autocomplete="off">
+        <button class="mini" data-act="geosearch">دوّر</button></div>
+      <div id="presults" class="results"></div>
+      <div class="place-now">المكان الحالي: <b>${esc(S.city.label)}</b></div>
+      <div class="ptimes">${times}</div>
+      <div class="note" style="margin-top:6px">بيانات المكان من OpenStreetMap.</div>
+      <details class="adv"><summary>إحداثيات متقدمة</summary>
+        <div class="row"><div style="flex:1"><label>خط العرض</label><input id="slat" inputmode="decimal" value="${S.city.lat}"></div>
+          <div style="flex:1"><label>خط الطول</label><input id="slon" inputmode="decimal" value="${S.city.lon}"></div></div>
+      </details>
+      <div class="row" style="margin-top:12px"><div style="flex:1"><label>سقف اليوم (دقيقة)</label><input id="scap" type="number" inputmode="numeric" min="30" max="1440" value="${S.dayCap}"></div>
         <div style="flex:1"><label>مشوار كفر الزيات ذهاب (د)</label><input id="strip" type="number" inputmode="numeric" min="5" max="180" value="${S.tripMin}"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" data-act="savesettings">حفظ</button></div>
       <div class="note" style="margin-top:8px">أي مهمة برّا البيت بتاخد ضعف المشوار في حساب وقت اليوم.</div>
     </div>
-    <div class="card up d3"><div class="hd"><h2>الباك أب</h2></div>
-      <div class="note">بياناتك على جهازك بس. نسخة احتياطية بتتعمل لوحدها قبل أي استيراد أو استرجاع.</div>
+
+    <div class="card up d3"><div class="hd"><h2>المواقيت</h2></div>
+      <label>طريقة الحساب</label>
+      <select id="smethod">${PMETHODS.map(m=>
+        `<option value="${m[0]}" ${String(S.method)===m[0]?'selected':''}>${m[1]}</option>`).join('')}</select>
+      <label style="margin-top:12px">ساعة التذكير اليومي</label>
+      <input id="srem" value="${esc(S.reminder||'11:30')}" inputmode="numeric" placeholder="11:30">
+      <div class="note" style="margin-top:6px">التذكير بيظهر جوه التطبيق أول ما تفتحه بعد الساعة دي.</div>
+    </div>
+
+    </div><div class="me-col">
+    <div class="card up d4"><div class="hd"><h2>العرض</h2></div>
+      <label>الثيم</label>
+      ${seg('settheme',THEME,[['light','لايت'],['dark','دارك']])}
+      <label style="margin-top:14px">حجم الخط</label>
+      ${seg('setfs',S.fs,[['s','صغير'],['n','عادي'],['l','كبير']])}
+      <label style="margin-top:14px">ترتيب المهام</label>
+      ${seg('setsort',S.sort,[['add','زي ما أضفتها'],['time','بالوقت'],['domain','بالتصنيف']])}
+      <label style="margin-top:14px">بداية الأسبوع</label>
+      ${seg('setweek',S.weekStart,[[6,'السبت'],[0,'الأحد'],[1,'الاثنين']])}
+      <label style="margin-top:14px">الأقسام اللي تظهر في النهاردة</label>
+      ${sw('toggleshow','supp',S.show.supp,'المكملات')}
+      ${sw('toggleshow','habits',S.show.habits,'العادات')}
+      ${sw('toggleshow','sleep',S.show.sleep,'النوم والمزاج')}
+      ${sw('toggleshow','dump',S.show.dump,'فضّي دماغك')}
+    </div>
+
+    <div class="card up d4"><div class="hd"><h2>البيانات</h2></div>
+      <div class="note">بياناتك على جهازك بس. نسخة احتياطية بتتعمل لوحدها قبل أي استيراد أو استرجاع أو بداية جديدة.</div>
       <div class="note" style="margin-top:6px">آخر نسخة: ${b?esc(new Date(b.at).toLocaleString('ar-EG'))+' — '+esc(b.label||''):'مفيش'}</div>
       <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="mini" data-act="export">تصدير</button>
         <button class="mini" data-act="import">استيراد (دمج)</button>
         <button class="mini" data-act="restore">رجّع آخر نسخة</button>
         <input type="file" id="impfile" accept="application/json" style="display:none"></div>
+      <div class="row" style="margin-top:12px"><button class="mini danger" data-act="reset">ابدأ من جديد</button></div>
+      <div class="note" style="margin-top:8px">أيام مسجلة: ${arNum(Object.keys(S.days).length)} · عادات: ${arNum(habitsList().length)} · مجالات: ${arNum(DOMAINS.length)}</div>
     </div>
-    <div class="card up d4"><div class="hd"><h2>الحساب</h2></div>
-      <div class="note">أيام مسجلة: ${arNum(Object.keys(S.days).length)} · عادات: ${arNum(habitsList().length)} · مجالات: ${arNum(DOMAINS.length)}</div>
-      <div class="row" style="margin-top:10px"><button class="mini" data-act="theme">${THEME==='light'?'الوضع الدارك':'الوضع اللايت'}</button></div>
     </div>
   </div>${navBar()}`;
+}
+let GRES=[],GEOT=null;
+function geoSearch(q){
+  const box=document.getElementById('presults');
+  if(box)box.innerHTML='<div class="note">بيدوّر…</div>';
+  fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&q='+encodeURIComponent(q))
+    .then(r=>r.json()).then(list=>{
+      GRES=Array.isArray(list)?list:[];
+      const bx=document.getElementById('presults');if(!bx)return;
+      bx.innerHTML=GRES.length?GRES.map((x,i)=>{
+        const parts=(x.display_name||'').split(',');
+        const nm=parts.slice(0,2).join('، ').trim();
+        return `<button class="res" data-act="pickplace" data-i="${i}"><span>${esc(nm)}</span><i>${esc(x.type||'')}</i></button>`;}).join('')
+        :'<div class="note">مفيش نتايج — جرّب اسم تاني.</div>';
+    }).catch(()=>{const bx=document.getElementById('presults');
+      if(bx)bx.innerHTML='<div class="note">مفيش نت — المكان المحفوظ زي ما هو.</div>';});
 }
 /* ---------- router + events ---------- */
 function paint(keepScroll){
   document.body.dataset.tab=TAB;
+  document.body.classList.remove('fs-s','fs-n','fs-l');
+  document.body.classList.add('fs-'+(S.fs||'n'));
   const y=keepScroll===false?0:(window.scrollY||window.pageYOffset||0);
   const h=TAB==='today'?todayView():TAB==='week'?weekView():TAB==='goals'?goalsView():meView();
   document.getElementById('app').innerHTML=h+(EDIT?editSheet():'')+toastEl();
@@ -808,9 +978,24 @@ function mergeImport(o){
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,d=day(K());
+  if(a==='geosearch'){const q=((document.getElementById('splace')||{}).value||'').trim();
+    if(q.length<3){toast('اكتب ٣ حروف على الأقل');return;}geoSearch(q);return;}
+  if(a==='pickplace'){const g=GRES[+b.dataset.i];if(!g)return;
+    const parts=(g.display_name||'').split(',');
+    const nm=(parts[0]||'').trim()+' — '+(parts[1]||'').trim();
+    S.city={label:nm,lat:+g.lat,lon:+g.lon};GRES=[];save();paint();
+    toast('المكان اتغير والمواقيت اتحدثت');return;}
   if(a==='sheetbg'){if(e.target===b){EDIT=null;paint();}return;}
   if(a==='closedit'){EDIT=null;paint();return;}
-  if(a==='theme'){setTheme(THEME==='light'?'dark':'light');paint();return;}
+  if(a==='theme'){if(Date.now()-THT<350)return;THT=Date.now();setTheme(THEME==='light'?'dark':'light');paint();return;}
+  if(a==='settheme'){setTheme(b.dataset.v);paint();return;}
+  if(a==='setfs'){S.fs=b.dataset.v;save();paint();return;}
+  if(a==='setsort'){S.sort=b.dataset.v;save();paint();return;}
+  if(a==='setweek'){S.weekStart=+b.dataset.v;save();paint();return;}
+  if(a==='toggleshow'){S.show=S.show||{};S.show[b.dataset.k]=!S.show[b.dataset.k];save();paint();return;}
+  if(a==='reset'){
+    if(!confirm('هيتم مسح كل البيانات وتبدأ من جديد. هتتعمل نسخة احتياطية الأول. متأكد؟'))return;
+    backup('قبل البدء من جديد');localStorage.removeItem(KEY);location.reload();return;}
   if(a==='tab'){TAB=b.dataset.t;EDIT=null;paint(false);return;}
   if(a==='cycle'){const t=d.tasks[+b.dataset.i];if(t){t.status=((t.status||0)+1)%4;save();paint();}return;}
   if(a==='big'){const t=d.tasks[+b.dataset.i];if(t){const on=!t.big;d.tasks.forEach(x=>x.big=false);t.big=on;save();paint();}return;}
@@ -830,7 +1015,10 @@ document.addEventListener('click',e=>{
     t.domain=document.getElementById('edom').value;
     t.big=document.getElementById('ebig').value==='1';
     t.mins=mn;t.min=document.getElementById('emin').value.trim();
-    t.at=document.getElementById('eat').value||'';
+    const atRaw=document.getElementById('eat').value||'';
+    const atv=atRaw.trim()?parseTime(atRaw):'';
+    if(atRaw.trim()&&!atv){toast('الوقت مش مفهوم — جرّب 3 أو 3.30 أو 10 م');return;}
+    t.at=atv;
     t.first=document.getElementById('efirst').value.trim();
     EDIT=null;save();paint();toast('اتحفظت');return;}
   if(a==='del'){
@@ -848,10 +1036,11 @@ document.addEventListener('click',e=>{
     const tk=dkey(addDays(today(),1)),td=day(tk);
     t.moved=(t.moved||0)+1;t.status=0;td.tasks.push(t);d.tasks.splice(i,1);save();paint();return;}
   if(a==='savesleep'){
-    const bv=document.getElementById('bed').value.trim(),wv=document.getElementById('wake').value.trim();
-    if(bv&&!validHM(bv)){toast('وقت النوم لازم يكون بصيغة ٢٤ ساعة زي 03:00');return;}
-    if(wv&&!validHM(wv)){toast('وقت الصحيان لازم يكون بصيغة ٢٤ ساعة زي 11:30');return;}
-    d.sleep={bed:bv,wake:wv};save();paint();return;}
+    const braw=document.getElementById('bed').value.trim(),wraw=document.getElementById('wake').value.trim();
+    const bv=braw?parseTime(braw):'',wv=wraw?parseTime(wraw):'';
+    if(braw&&!bv){toast('وقت النوم مش مفهوم — جرّب 3 أو 3.30 أو 11 م');return;}
+    if(wraw&&!wv){toast('وقت الصحيان مش مفهوم — جرّب 11.5 أو 11 ص');return;}
+    d.sleep={bed:bv,wake:wv};save();paint();toast('اتحفظ النوم');return;}
   if(a==='mood'){d.mood=+b.dataset.v;save();paint();return;}
   if(a==='move30'){d.move=(d.move||0)+30;save();paint();return;}
   if(a==='habit'){d.habits=d.habits||{};d.habits[b.dataset.id]=!d.habits[b.dataset.id];save();paint();return;}
@@ -866,7 +1055,9 @@ document.addEventListener('click',e=>{
     const mn=mv===''?0:parseInt(mv);
     if(isNaN(mn)||mn<0||mn>1440){toast('الوقت المتوقع لازم يكون بين ٠ و١٤٤٠ دقيقة');return;}
     const dom=document.getElementById('ndom').value;
-    const at=document.getElementById('nat').value||'';
+    const atRaw=document.getElementById('nat').value||'';
+    const at=atRaw.trim()?parseTime(atRaw):'';
+    if(atRaw.trim()&&!at){toast('الوقت مش مفهوم — جرّب 3 أو 3.30 أو 10 م');return;}
     const first=document.getElementById('nfirst').value.trim();
     const noBig=!d.tasks.some(x=>x.big&&(x.status||0)<3);
     const wantBig=(document.getElementById('nbig')||{}).value==='1';
@@ -891,15 +1082,15 @@ document.addEventListener('click',e=>{
     d.dump.splice(+b.dataset.i,1);save();paint();return;}
   if(a==='dumpdel'){d.dump.splice(+b.dataset.i,1);save();paint();return;}
   if(a==='savesettings'){
-    const lat=parseFloat(document.getElementById('slat').value);
-    const lon=parseFloat(document.getElementById('slon').value);
+    const latEl=document.getElementById('slat'),lonEl=document.getElementById('slon');
+    const lat=latEl?parseFloat(latEl.value):S.city.lat;
+    const lon=lonEl?parseFloat(lonEl.value):S.city.lon;
     const cap=parseInt(document.getElementById('scap').value);
     const trip=parseInt(document.getElementById('strip').value);
     if(!(lat>=-90&&lat<=90)||!(lon>=-180&&lon<=180)){toast('خط العرض لازم -٩٠ لـ٩٠ وخط الطول -١٨٠ لـ١٨٠');return;}
     if(!(cap>=30&&cap<=1440)){toast('سقف اليوم لازم بين ٣٠ و١٤٤٠ دقيقة');return;}
     if(!(trip>=5&&trip<=180)){toast('المشوار لازم بين ٥ و١٨٠ دقيقة');return;}
     S.name=document.getElementById('sname').value.trim()||'يوسف';
-    S.city.label=document.getElementById('scity').value.trim()||'قليب ابيار، كفر الزيات';
     S.city.lat=lat;S.city.lon=lon;S.dayCap=cap;S.tripMin=trip;
     save();paint();toast('اتحفظت الإعدادات');return;}
   if(a==='export'){const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
@@ -917,13 +1108,26 @@ document.addEventListener('click',e=>{
     save();paint();toast('اترجعت النسخة');return;}
 });
 document.addEventListener('input',e=>{
-  const t=e.target;if(t.dataset&&t.dataset.act==='wheel'){
+  const t=e.target;
+  if(t.classList&&t.classList.contains('tinput')){
+    const hint=document.querySelector('.thint[data-for="'+t.id+'"]');
+    const pv=parseTime(t.value);
+    if(hint)hint.textContent=t.value.trim()?(pv?'= '+to12(pv)+' ✓':'مش مفهوم'):'';
+    return;}
+  if(t.id==='splace'){clearTimeout(GEOT);const q=t.value.trim();
+    if(q.length>=3)GEOT=setTimeout(()=>geoSearch(q),700);
+    return;}
+  if(t.dataset&&t.dataset.act==='wheel'){
     const w=wheelMonth();w[t.dataset.d]=+t.value;
     const b=t.parentElement.querySelector('b');if(b)b.textContent=arNum(t.value);
     const sc=document.getElementById('wscore');if(sc)sc.textContent=arNum(wheelScore());
     save();drawWheel();}
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='smethod'){S.method=e.target.value;save();paint();toast('اتغيرت طريقة الحساب');return;}
+  if(e.target.id==='srem'){const v=e.target.value.trim();
+    if(!validHM(v)){toast('الساعة لازم تكون بصيغة ٢٤ ساعة زي 11:30');return;}
+    S.reminder=v;S.reminderSeen='';save();paint();toast('اتحفظت ساعة التذكير');return;}
   if(e.target.id==='impfile'){const f=e.target.files[0];if(!f)return;
     const r=new FileReader();r.onload=()=>{
       let o=null;
@@ -942,4 +1146,13 @@ document.addEventListener('change',e=>{
   if(['today','week','goals','me'].indexOf(tb)>-1)TAB=tb;}catch(e){}})();
 rollover();
 setTheme(THEME);paint();
+function checkReminder(){
+  try{
+    const now=new Date(),cur=pad(now.getHours())+':'+pad(now.getMinutes());
+    if(S.reminderSeen===K())return;
+    if(cur>=(S.reminder||'11:30')){S.reminderSeen=K();save();
+      setTimeout(()=>toast('تذكير اليوم: راجع مهامك وحدد بكرة'),1200);}
+  }catch(e){}
+}
+setInterval(checkReminder,60000);setTimeout(checkReminder,2500);
 </script></body></html>
