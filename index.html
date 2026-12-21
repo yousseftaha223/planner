@@ -288,6 +288,16 @@ body.boot .up{animation:up .45s cubic-bezier(.22,.7,.3,1) both}
 .mta::-webkit-scrollbar{display:none}
 .mta .trip{flex:0 0 auto}
 @media (min-width:1024px){.mta{flex-wrap:wrap;overflow:visible}}
+
+/* touch-area + font bumps */
+.ck{position:relative}
+.ck::after{content:'';position:absolute;inset:-9px;border-radius:12px}
+.wd .ty{font-size:10.5px}
+.wd .d{font-size:11px}
+.ring .v i{font-size:10.5px}
+.st span{font-size:11.5px}
+.prs div{font-size:11px}
+.task .mt{font-size:12px}
 </style></head><body><div id="app"></div><script>/* ---------- data core (shared by all directions) ---------- */
 const KEY='yt_dir_v1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
