@@ -742,6 +742,19 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .tblk span{font-size:9.5px}
 .tblk.sel{outline:2px solid var(--acc);box-shadow:none}
 [data-theme=dark] .tstripcol{background:rgba(255,255,255,.05)}
+
+/* time column on the LEFT */
+.tline{margin-inline-start:0;margin-inline-end:54px}
+.tstripcol{inset-inline-start:auto;inset-inline-end:-54px}
+.tlab{inset-inline-start:auto;inset-inline-end:-54px}
+/* block controls */
+.tbctl{position:absolute;inset-inline-start:4px;top:4px;display:flex;gap:4px;z-index:7}
+.tbctl button{width:22px;height:22px;border-radius:7px;font-size:12px;line-height:1;font-family:inherit;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;border:1px solid transparent}
+.tbctl button.ok{background:#2E8B52;color:#fff;border-color:#2E8B52}
+.tbctl button.no{background:#C63B2E;color:#fff;border-color:#C63B2E}
+.tbctl button:active{transform:scale(.94)}
+.tblk.sel{padding-inline-start:56px}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
@@ -1818,7 +1831,7 @@ function timelineView(){
       style="top:${top}px;height:${Math.max(20,hh)}px;inset-inline-start:${ind}px">
       <i class="tbh2 hs" data-h="s"></i><i class="tbh2 he" data-h="e"></i>
       <b>${esc(t.title)}</b><span>${to12(t.at)} · ${arNum(x.dur)} دقيقة</span>
-      ${selb?`<div class="tbctl"><button data-act="tbdone" data-id="${t.id}">خلصت</button><button data-act="tbclose">×</button></div>`:''}</div>`;}).join('');
+      ${selb?`<div class="tbctl"><button class="ok" data-act="tbdone" data-id="${t.id}" aria-label="تمت">✓</button><button class="no" data-act="tbclose" data-id="${t.id}" aria-label="شيلها من الجدول">×</button></div>`:''}</div>`;}).join('');
   const nowLine=(nm>=start&&nm<=end)?`<div class="tnow" style="top:${(nm-start)/30*ROW}px"><i></i></div>`:'';
   const unplaced=(d.tasks||[]).filter(t=>!t.at).map((t,i)=>({t:t,i:i})).sort((a,b)=>starsOf(b.t)-starsOf(a.t));
   const side=unplaced.length?unplaced.map(o=>{const t=o.t,st=starsOf(t);
@@ -1912,6 +1925,7 @@ function mergeImport(o){
   save();return tasks;
 }
 document.addEventListener('click',e=>{
+  if(SEL&&!e.target.closest('.tblk')){SEL=null;paint();}
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,d=day(K());
   if(a==='geosearch'){const q=((document.getElementById('splace')||{}).value||'').trim();
@@ -1941,7 +1955,8 @@ document.addEventListener('click',e=>{
     t.at=at;t.mins=dv;TBS=null;save();paint();toast('اتحطت في '+to12(at));return;}
   if(a==='tbedit'){if(Date.now()-JUSTDRAG<420)return;
     SEL=(SEL===b.dataset.id)?null:b.dataset.id;paint();return;}
-  if(a==='tbclose'){SEL=null;paint();return;}
+  if(a==='tbclose'){const dd=day(K());const t=(dd.tasks||[]).find(x=>x.id===b.dataset.id);
+    if(t)t.at='';SEL=null;save();paint();toast('اتشالت من الجدول — لسه في مهام اليوم');return;}
   if(a==='tbdone'){const dd=day(K());const t=(dd.tasks||[]).find(x=>x.id===b.dataset.id);
     if(t){t.status=3;SEL=null;save();paint();toast('خلصت — تمام');}return;}
   if(a==='tbslot'){return;}
@@ -2172,9 +2187,11 @@ function tbEnd(e){
   const sIdx=Math.round(tmin(t.at)/30),eIdx=sIdx+Math.max(1,Math.ceil(totalMins(t)/30));
   const dr2=Math.round((e.clientY-dr.y0)/TBROW);
   if(!dr2)return;
-  if(dr.edge==='s'){const ns=Math.min(eIdx-1,sIdx+dr2);
-    t.at=hmOf(TBSTART+ns*30);t.mins=Math.max(30,(eIdx-ns)*30);}
-  else{const ne=Math.max(sIdx+1,eIdx+dr2);t.mins=Math.max(30,(ne-sIdx)*30);}
+  const trip=tripMins(t);
+  if(dr.edge==='s'){const ns=Math.min(eIdx-1,sIdx+dr2);const span=(eIdx-ns)*30;
+    t.at=hmOf(TBSTART+ns*30);t.mins=Math.max(30,Math.round((span-trip)/30)*30||30);}
+  else{const ne=Math.max(sIdx+1,eIdx+dr2);const span=(ne-sIdx)*30;
+    t.mins=Math.max(30,Math.round((span-trip)/30)*30||30);}
   save();paint();toast('المدة بقت '+arNum(t.mins)+' د');
 }
 document.addEventListener('pointerup',tbEnd);
