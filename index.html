@@ -699,7 +699,7 @@ const FORBID={'جامعة':'ممنوع بلوكات مذاكرة طويلة — 
 
 function blank(){return{v:1,name:'يوسف',city:{lat:30.871744,lon:30.826868,label:'قليب ابيار، كفر الزيات'},
   wake:'11:30',bed:'03:00',dayCap:300,tripMin:30,moveGoal:210,days:{},types:{},wheel:{},filter:'',filterDay:'',
-  show:{supp:true,habits:true,sleep:true,dump:true},fs:'n',sort:'add',weekStart:1,method:'5',reminder:'11:30',reminderSeen:''};}
+  show:{supp:true,habits:true,sleep:true,dump:true},fs:'n',sort:'auto',manOrder:[],weekStart:6,method:'5',reminder:'11:30',reminderSeen:''};}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(blank(),r);}catch(e){}return blank();}
 const S=load();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}try{if(window.__syncTouch)window.__syncTouch();}catch(_){}};
@@ -843,8 +843,9 @@ function lastBackup(){try{const a=JSON.parse(localStorage.getItem(BAK)||'[]');re
   Object.keys(S.types||{}).forEach(k=>{if(!FORBID[S.types[k]]){S.types[k]='منتج';ch=true;}});
   if(!S.show){S.show={supp:true,habits:true,sleep:true,dump:true};ch=true;}
   if(!S.fs){S.fs='n';ch=true;}
-  if(!S.sort){S.sort='add';ch=true;}
-  if(S.weekStart==null){S.weekStart=1;ch=true;}
+  if(!S.sort||S.sort==='add'){S.sort='auto';ch=true;}
+  if(!Array.isArray(S.manOrder)){S.manOrder=[];ch=true;}
+  if(S.weekStart!==6){S.weekStart=6;ch=true;}
   if(!S.method){S.method='5';ch=true;}
   if(!S.reminder){S.reminder='11:30';ch=true;}
   if(!S.city||!S.city.label||/القاهرة/.test(S.city.label)){
@@ -876,6 +877,49 @@ function parseTime(v){
   if(h>23)return null;
   return pad(h)+':'+pad(m);
 }
+
+/* ---------- ordering + wake average ---------- */
+function autoCmp(a,b){
+  const A=a.t||a,B=b.t||b;
+  const ab=A.big?1:0,bb=B.big?1:0;
+  if(ab!==bb)return bb-ab;
+  return (B.mins||0)-(A.mins||0);
+}
+function sortRows(rows){
+  const ord=S.manOrder||[];
+  if(ord.length){
+    rows.sort((a,b)=>{
+      const ia=ord.indexOf(a.t.id),ib=ord.indexOf(b.t.id);
+      if(ia>-1&&ib>-1)return ia-ib;
+      if(ia>-1)return -1;
+      if(ib>-1)return 1;
+      return autoCmp(a,b);
+    });
+  } else if(S.sort==='time'){
+    rows.sort((a,b)=>{const A=a.t.at||'99:99',B=b.t.at||'99:99';return A<B?-1:A>B?1:0;});
+  } else if(S.sort==='domain'){
+    rows.sort((a,b)=>DOMAINS.indexOf(a.t.domain||'إدارة')-DOMAINS.indexOf(b.t.domain||'إدارة'));
+  } else rows.sort(autoCmp);
+  return rows;
+}
+function wakeAvg(){
+  const ks=Object.keys(S.days||{}).filter(k=>S.days[k]&&S.days[k].sleep&&S.days[k].sleep.wake).sort().slice(-4);
+  if(!ks.length)return{hm:'11:30',est:true,n:0};
+  const mins=ks.map(k=>{const p=String(S.days[k].sleep.wake).split(':').map(Number);return (p[0]||0)*60+(p[1]||0);});
+  const avg=Math.round(mins.reduce((a,b)=>a+b,0)/mins.length);
+  return{hm:pad(Math.floor(avg/60))+':'+pad(avg%60),est:ks.length<3,n:ks.length};
+}
+window.__dayWrite=function(patch,dateKey){
+  try{
+    const k=dateKey||K();const d=day(k);
+    if(patch&&patch.sleep){d.sleep=d.sleep||{bed:'',wake:''};
+      if(patch.sleep.wake)d.sleep.wake=parseTime(patch.sleep.wake)||d.sleep.wake;
+      if(patch.sleep.bed)d.sleep.bed=parseTime(patch.sleep.bed)||d.sleep.bed;}
+    if(patch&&patch.mood!=null)d.mood=patch.mood;
+    save();try{paint();}catch(e){}
+    return{ok:true,day:k,sleep:d.sleep};
+  }catch(e){return{ok:false,error:String(e)};}
+};
 
 /* ---------- theme + shell ---------- */
 let THEME=(function(){try{return localStorage.getItem('yt_theme')||'light';}catch(e){return 'light';}})();
@@ -931,9 +975,7 @@ function matchFilter(t){
 /* ---------- today ---------- */
 function todayView(){
   const k=K(),d=day(k),dt=today(),np=nextPrayer(),pt=prayerTimes(dt,S.city.lat,S.city.lon);
-  let rows=d.tasks.map((t,i)=>({t,i})).filter(r=>matchFilter(r.t));
-  if(S.sort==='time')rows.sort((a,b)=>{const A=a.t.at||'99:99',B=b.t.at||'99:99';return A<B?-1:A>B?1:0;});
-  else if(S.sort==='domain')rows.sort((a,b)=>DOMAINS.indexOf(a.t.domain||'إدارة')-DOMAINS.indexOf(b.t.domain||'إدارة'));
+  let rows=sortRows(d.tasks.map((t,i)=>({t,i})).filter(r=>matchFilter(r.t)));
   const fmins=rows.reduce((a,r)=>a+totalMins(r.t),0);
   const doneN=rows.filter(r=>r.t.status===3).length;
   const p=planPct(d),hp=habitsPct(d),over=fmins>(S.dayCap||300);
@@ -1060,6 +1102,10 @@ function editSheet(){
         <div style="flex:1"><label>الحد الأدنى</label><input id="emin" value="${esc(t.min||'')}"></div>
         <div style="flex:1"><label>أصغر خطوة للبدء</label><input id="efirst" value="${esc(t.first||'')}"></div>
       </div>
+      <div class="row" style="margin-top:10px">
+        <button class="mini" data-act="up" data-i="${EDIT.i}">↑ فوق</button>
+        <button class="mini" data-act="down" data-i="${EDIT.i}">↓ تحت</button>
+        <span class="note" style="flex:1">الترتيب اليدوي بيفضل محفوظ ويغلب التلقائي.</span></div>
       <div class="row" style="margin-top:12px">
         <button class="btn" data-act="savetask" style="flex:1">حفظ التعديل</button>
         <button class="mini" data-act="closedit">إلغاء</button></div>
@@ -1084,7 +1130,7 @@ function weekView(){
       <div class="bar"><i style="width:${pr}%"></i></div>
       <div class="ty">${ty?esc(ty):'—'}</div></div>`;}).join('');
   const d=day(sel),ty=typeOf(sel);
-  const rows=(d.tasks||[]).map((t,i)=>({t,i})).filter(r=>matchFilter(r.t));
+  const rows=sortRows((d.tasks||[]).map((t,i)=>({t,i})).filter(r=>matchFilter(r.t)));
   const list=rows.length?rows.map(({t,i})=>{const st=t.status||0;
     return `<div class="task ${st===3?'done':''} ${t.big?'big':''}" data-act="editw" data-k="${sel}" data-i="${i}">
       <div class="ck s${st}" data-act="cyclew" data-k="${sel}" data-i="${i}">${st===3?'✓':''}</div>
@@ -1189,9 +1235,9 @@ function meView(){
       <label>طريقة الحساب</label>
       <select id="smethod">${PMETHODS.map(m=>
         `<option value="${m[0]}" ${String(S.method)===m[0]?'selected':''}>${m[1]}</option>`).join('')}</select>
-      <label style="margin-top:12px">ساعة التذكير اليومي</label>
-      <input id="srem" value="${esc(S.reminder||'11:30')}" inputmode="numeric" placeholder="11:30">
-      <div class="note" style="margin-top:6px">التذكير بيظهر جوه التطبيق أول ما تفتحه بعد الساعة دي.</div>
+      <label style="margin-top:12px">وقت التنبيه اليومي</label>
+      <div class="place-now">${to12(wakeAvg().hm)} — ${wakeAvg().n?'متوسط آخر '+arNum(wakeAvg().n)+' يوم':'تقديري (مفيش تسجيل صحيان)'}</div>
+      <div class="note" style="margin-top:6px">بيتحسب أوتوماتيك من متوسط وقت صحيانك، وبيتحدث كل ما تسجل يوم.</div>
     </div>
 
     </div><div class="me-col">
@@ -1201,9 +1247,10 @@ function meView(){
       <label style="margin-top:14px">حجم الخط</label>
       ${seg('setfs',S.fs,[['s','صغير'],['n','عادي'],['l','كبير']])}
       <label style="margin-top:14px">ترتيب المهام</label>
-      ${seg('setsort',S.sort,[['add','زي ما أضفتها'],['time','بالوقت'],['domain','بالتصنيف']])}
-      <label style="margin-top:14px">بداية الأسبوع</label>
-      ${seg('setweek',S.weekStart,[[6,'السبت'],[0,'الأحد'],[1,'الاثنين']])}
+      ${seg('setsort',(S.manOrder||[]).length?'manual':S.sort,[['auto','تلقائي'],['time','بالوقت'],['domain','بالتصنيف'],['manual','يدوي']])}
+      <div class="note" style="margin-top:6px">${(S.manOrder||[]).length?'في ترتيب يدوي شغال دلوقتي — هو اللي بيحكم.':'التلقائي: المهمة الكبيرة الأول، وبعدها الأطول.'}</div>
+      ${(S.manOrder||[]).length?'<div class="row" style="margin-top:8px"><button class="mini" data-act="clearmanual">شيل الترتيب اليدوي</button></div>':''}
+      <div class="note" style="margin-top:10px">بداية الأسبوع: السبت (ثابتة).</div>
       <label style="margin-top:14px">الأقسام اللي تظهر في النهاردة</label>
       ${sw('toggleshow','supp',S.show.supp,'المكملات')}
       ${sw('toggleshow','habits',S.show.habits,'العادات')}
@@ -1301,7 +1348,19 @@ document.addEventListener('click',e=>{
   if(a==='theme'){if(Date.now()-THT<350)return;THT=Date.now();setTheme(THEME==='light'?'dark':'light');paint();return;}
   if(a==='settheme'){setTheme(b.dataset.v);paint();return;}
   if(a==='setfs'){S.fs=b.dataset.v;save();paint();return;}
-  if(a==='setsort'){S.sort=b.dataset.v;save();paint();return;}
+  if(a==='setsort'){const v=b.dataset.v;
+    if(v==='manual'){toast('اسحب أو استخدم ↑↓ في تعديل المهمة');return;}
+    S.sort=v;save();paint();return;}
+  if(a==='clearmanual'){S.manOrder=[];save();paint();toast('رجع للترتيب التلقائي');return;}
+  if(a==='up'||a==='down'){
+    const kk=K(),dd=day(kk);
+    const order=sortRows(dd.tasks.map((t,i)=>({t,i}))).map(r=>r.t.id);
+    const id=(dd.tasks[+b.dataset.i]||{}).id;const pos=order.indexOf(id);
+    if(pos<0)return;
+    const to=a==='up'?pos-1:pos+1;
+    if(to<0||to>=order.length)return;
+    order.splice(to,0,order.splice(pos,1)[0]);
+    S.manOrder=order;save();paint();return;}
   if(a==='setweek'){S.weekStart=+b.dataset.v;save();paint();return;}
   if(a==='toggleshow'){S.show=S.show||{};S.show[b.dataset.k]=!S.show[b.dataset.k];save();paint();return;}
   if(a==='reset'){
@@ -1462,7 +1521,7 @@ function checkReminder(){
   try{
     const now=new Date(),cur=pad(now.getHours())+':'+pad(now.getMinutes());
     if(S.reminderSeen===K())return;
-    if(cur>=(S.reminder||'11:30')){S.reminderSeen=K();save();
+    if(cur>=(wakeAvg().hm||'11:30')){S.reminderSeen=K();save();
       setTimeout(()=>toast('تذكير اليوم: راجع مهامك وحدد بكرة'),1200);}
   }catch(e){}
 }
