@@ -671,9 +671,14 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .hrow.fix b{color:#C63B2E}
 [data-theme=dark] .hrow.fix{background:rgba(255,122,107,.14);border-color:#FF7A6B}
 [data-theme=dark] .hrow.fix b{color:#FF9A8D}
-.hminis{display:flex;gap:6px}
-.hminis i{font-style:normal;font-size:10px;color:var(--mut);background:var(--card2);border:1px solid var(--line);
-  border-radius:9px;padding:4px 9px;white-space:nowrap}
+.hminis{display:flex;gap:6px;flex-wrap:wrap}
+.hchip{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:10.5px;color:var(--ink);
+  background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:4px 9px;white-space:nowrap}
+.hchip u{width:6px;height:6px;border-radius:50%;background:var(--cc);display:inline-block;text-decoration:none;flex:0 0 6px}
+.hchip s{text-decoration:none;color:#2E8B52;font-size:9px}
+.hchip.on{color:var(--mut);text-decoration:line-through;opacity:.72}
+.hchip.on u{opacity:.45}
+[data-theme=dark] .hchip s{color:#4BD98A}
 @media(max-width:559px){
   .hdon{flex-direction:column;align-items:stretch;gap:10px}
   .hdon .dn{flex-direction:column;gap:8px;align-items:center}
@@ -1343,12 +1348,28 @@ function stripHtml(d){
   const fix=fixed?`<div class="hrow fix"><b>${esc(fixed.title)}</b><span>ميعاد ثابت${fixed.at?' · '+to12(fixed.at):''}</span></div>`:'';
   const bg=big?`<div class="hrow big"><b>${esc(big.title)}</b><span>المهمة الكبيرة</span></div>`
     :`<div class="hrow big"><b>اختار مهمة كبيرة</b><span>دوس ★ على مهمة</span></div>`;
-  const gym=live.filter(t=>(t.domain||'')==='جيم').length;
-  const minis='<div class="hminis"><i>مكمل '+arNum(supDone(d,K()))+'/'+arNum(supDueCount(K()))+'</i><i>جيم '+(gym?'✓':'—')+'</i></div>';
+  const chips=chipList(d.tasks,fixed,big);
+  const minis=chips.length?'<div class="hminis">'+chips+'</div>':'';
   return fix+bg+minis;
 }
 
 
+const SHORT={'مذاكرة':'مذاكرة','جامعة':'جامعة','قراءة':'قراءة','سناكس':'سناكس','أوردرات':'تسليم أوردر',
+ 'موجة':'موجة','تصوير':'تصوير','منتج':'منتج','جيم':'جيم','تعافي':'تعافي','بيت':'بيت','إدارة':'إدارة'};
+function shortOf(t){const dm=(t&&t.domain)||'';return SHORT[dm]||(dm?dm.split(/\s+/)[0].slice(0,12):'مهمة');}
+function chipList(tasks,fixed,big){
+  const list=(tasks||[]).filter(t=>t!==fixed&&t!==big).map(t=>({t:t,lab:shortOf(t),done:(t.status||0)===3}));
+  if(!list.length)return '';
+  const cnt={};list.forEach(x=>{cnt[x.lab]=(cnt[x.lab]||0)+1;});
+  list.forEach(x=>{if(cnt[x.lab]>1){
+    const rest=String(x.t.title||'').replace(x.lab,'').trim().split(/\s+/).filter(Boolean);
+    x.lab=x.lab+' '+(rest.length?rest[0].slice(0,10):String(x.t.title||'').trim().slice(0,10));
+  }});
+  list.sort((a,b)=>(a.done-b.done)||(a.done?0:(starsOf(b.t)-starsOf(a.t)))||(tmin(a.t.at||'99:99')-tmin(b.t.at||'99:99')));
+  const col={};CATS.forEach(c=>col[c[0]]=c[1]);
+  return list.map(x=>{const c=col[catOf(x.t)]||'#8A8F98';
+    return `<i class="hchip${x.done?' on':''}" style="--cc:${c}"><u></u>${x.done?'<s>✓</s>':''}${esc(x.lab)}</i>`;}).join('');
+}
 const CATS=[['مذاكرة','#2F6FC4'],['سناكس','#C07800'],['موجة','#7C5CBF'],['محتوى موجة','#C0508F'],['مواعيد','#C63B2E'],['تانية','#8A8F98']];
 function catOf(t){
   const dm=t.domain||'';
