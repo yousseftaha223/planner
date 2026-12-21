@@ -861,6 +861,12 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .tbctl button.no{background:#C63B2E;color:#fff;border-color:#C63B2E}
 .tbctl button:active{transform:scale(.94)}
 .tblk.sel{padding-inline-start:0;padding-inline-end:58px}
+
+.baklist{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+.bakrow{display:flex;align-items:center;gap:8px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:7px 9px;font-size:11.5px}
+.bakrow .bk-t{color:var(--mut);white-space:nowrap}
+.bakrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.bakrow i{font-style:normal;color:var(--mut);white-space:nowrap}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
@@ -1088,7 +1094,7 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
         retryIdx = 0;
         conflictRetry = 0;
         var keepDirty = dirtyAt > pushedAt;   // اتعدّل تاني وهو بيرفع
-        setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: keepDirty, last_sync: Date.now() });
+        setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: keepDirty, last_sync: Date.now(), srvCount: countTasks(getS() || {}) });
         if (!keepDirty) { dirtyAt = 0; setStatus('synced'); }
         else { setStatus('pending'); schedulePush(); }
       });
@@ -1115,17 +1121,32 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
       return r.json();
     }).then(function (j) {
       retryIdx = 0;
-      if (!j || !j.rev) { push(); return; }        // السيرفر فاضي → نرفع نسختنا
+      if (!j || !j.rev) { push(); return; }
+      try { var inc0 = typeof j.state === 'string' ? JSON.parse(j.state) : j.state; setMeta({ srvCount: countTasks(inc0) }); } catch (e) {}        // السيرفر فاضي → نرفع نسختنا
       if ((m.rev || 0) === j.rev) { if (dirtyAt || meta().dirty) { push(); } else { setStatus('synced'); } return; }
       if (j.rev > (m.rev || 0)) {
         var local = getS();
-        if ((dirtyAt || meta().dirty) || weight(local) > 0) {
-          setMeta({ rev: j.rev || 0 });
-          dirtyAt = dirtyAt || Date.now();
-          push();
-          return;
+        var incoming = null;
+        try { incoming = typeof j.state === 'string' ? JSON.parse(j.state) : j.state; } catch (e) { incoming = null; }
+        if (!local || weight(local) === 0 || !incoming) { adopt(j, 'pull'); return; }
+        var merged = null;
+        try { if (typeof mergeStates === 'function') merged = mergeStates(local, incoming); } catch (e) { merged = null; }
+        if (!merged) { setMeta({ rev: j.rev || 0 }); dirtyAt = Date.now(); push(); return; }
+        var before = JSON.stringify(local), after = JSON.stringify(merged);
+        setMeta({ rev: j.rev || 0 });
+        if (before !== after) {
+          callBackup('قبل دمج نسخة السحابة');
+          applying = true;
+          Object.keys(local).forEach(function (k) { delete local[k]; });
+          Object.assign(local, merged);
+          applying = false;
+          try { if (typeof purgeDead === 'function') purgeDead(); } catch (e) {}
+          callSave();
+          callPaint();
+          callToast('اتدمجت نسخة السحابة مع نسختك');
         }
-        adopt(j, 'pull');
+        dirtyAt = Date.now();
+        push();
       }
     }).catch(function (err) {
       if (err && err.fatal) { setStatus('error', err.fatal); return; }
@@ -1167,7 +1188,7 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
   function boot() {
     if (!ready()) { setStatus('off'); return; }
     setStatus('idle');
-    if (weight(getS()) > 0) { push(); } else { pull(true); }
+    pull(true);
     setInterval(function () {
       if (document.visibilityState === 'visible') pull(false);
     }, 20000);
@@ -1250,6 +1271,7 @@ const HIST={u:[],r:[],last:null,skip:false};
 const snapOf=()=>{try{return JSON.stringify(S);}catch(e){return null;}};
 HIST.last=snapOf();
 const save=()=>{
+  try{stampChanges();}catch(e){}
   try{const cur=snapOf();
     if(!HIST.skip&&HIST.last&&HIST.last!==cur){HIST.u.push(HIST.last);if(HIST.u.length>60)HIST.u.shift();HIST.r.length=0;}
     HIST.last=cur;}catch(e){}
@@ -1477,11 +1499,55 @@ function rollover(){
   });
   return n;
 }
+/* ختم وقت التعديل لكل مهمة عشان الدمج يكون على مستوى العنصر */
+function stampChanges(){
+  if(!HIST.last)return;
+  let old=null;try{old=JSON.parse(HIST.last);}catch(e){return;}
+  const now=Date.now();
+  Object.keys(S.days||{}).forEach(k=>{
+    const cur=(S.days[k]||{}).tasks||[];
+    const prev=((old.days||{})[k]||{}).tasks||[];
+    const map={};prev.forEach(t=>{map[t.id]=JSON.stringify(t);});
+    cur.forEach(t=>{if(map[t.id]!==JSON.stringify(t))t.upd=now;});
+  });
+}
+/* دمج على مستوى العنصر */
+function mergeStates(local,inc){
+  const out=JSON.parse(JSON.stringify(local||{}));
+  out.days=out.days||{};
+  const tomb=Object.assign({},(local&&local.del)||{},(inc&&inc.del)||{});
+  const days=Object.assign({},(inc&&inc.days)||{});
+  Object.keys(days).forEach(k=>{
+    const A=((out.days[k]||{}).tasks)||[],B=((days[k]||{}).tasks)||[];
+    const map={};A.forEach(t=>{if(t&&t.id)map[t.id]=t;});
+    B.forEach(t=>{if(!t||!t.id||tomb[t.id])return;
+      const ex=map[t.id];
+      if(!ex)map[t.id]=t;
+      else if((t.upd||0)>(ex.upd||0))map[t.id]=t;});
+    const tasks=Object.keys(map).map(id=>map[id]).filter(t=>!tomb[t.id]);
+    const L=out.days[k]||{},I=days[k]||{};
+    const merged=Object.assign({},I,L,{tasks:tasks});
+    merged.habits=Object.assign({},I.habits||{},L.habits||{});
+    merged.supp=Object.assign({},I.supp||{},L.supp||{});
+    merged.mood=(L.mood!=null?L.mood:(I.mood!=null?I.mood:null));
+    merged.sleep=(L.sleep&&(L.sleep.bed||L.sleep.wake))?L.sleep:(I.sleep||L.sleep||{bed:'',wake:''});
+    merged.dump=((L.dump&&L.dump.length)?L.dump:(I.dump||[]));
+    merged.move=Math.max(L.move||0,I.move||0);
+    out.days[k]=merged;
+  });
+  Object.keys(out.days).forEach(k=>{
+    const d=out.days[k];if(!d||!Array.isArray(d.tasks))return;
+    d.tasks=d.tasks.filter(t=>!tomb[t.id]);
+  });
+  out.del=tomb;
+  return out;
+}
+function countTasks(st){let n=0;Object.keys((st&&st.days)||{}).forEach(k=>{n+=(((st.days[k]||{}).tasks)||[]).length;});return n;}
 const BAK='yt_bak_v1';
 function backup(label){
   try{let a=JSON.parse(localStorage.getItem(BAK)||'[]');
     a.unshift({at:Date.now(),label:label||'',data:JSON.parse(JSON.stringify(S))});
-    a=a.slice(0,3);localStorage.setItem(BAK,JSON.stringify(a));return true;}catch(e){return false;}
+    a=a.slice(0,20);localStorage.setItem(BAK,JSON.stringify(a));return true;}catch(e){return false;}
 }
 function lastBackup(){try{const a=JSON.parse(localStorage.getItem(BAK)||'[]');return a[0]||null;}catch(e){return null;}}
 (function migrate(){
@@ -2137,8 +2203,21 @@ function meView(){
       <div class="note" style="margin-top:8px">أيام مسجلة: ${arNum(Object.keys(S.days).length)} · عادات: ${arNum(habitsList().length)} · مجالات: ${arNum(DOMAINS.length)}</div>
     </div>
     ${(window.__syncCard?window.__syncCard():'')}
+    ${bakCard()}
     </div>
   </div>${navBar()}`;
+}
+function bakCard(){
+  let a=[];try{a=JSON.parse(localStorage.getItem('yt_bak_v1')||'[]');}catch(e){a=[];}
+  if(!a.length)return '';
+  const rows=a.slice(0,20).map((x,i)=>{
+    const d=new Date(x.at),hh=pad(d.getHours())+':'+pad(d.getMinutes());
+    return `<div class="bakrow"><span class="bk-t">${arDate(d)} · ${hh}</span>
+      <b>${esc(x.label||'نسخة')}</b><i>${arNum(countTasks(x.data))} مهمة</i>
+      <button class="mini" data-act="bakrestore" data-i="${i}">رجّع</button></div>`;}).join('');
+  return `<div class="card up d5"><div class="hd"><h2>النسخ الاحتياطية</h2><span>${arNum(a.length)}</span></div>
+    <div class="note">بتتعمل لوحدها قبل أي دمج من السحابة أو استرجاع أو استيراد — آخر ${arNum(Math.min(20,a.length))} نسخة.</div>
+    <div class="baklist">${rows}</div></div>`;
 }
 let GRES=[],GQ='',GST='',GEOT=null;
 function resultsHtml(){
@@ -2361,6 +2440,16 @@ document.addEventListener('click',e=>{
     FILTOPEN=!FILTOPEN;paint();return;}
   if(a==='fset'){S.filter=b.dataset.f||'';S.filterDay=K();FILTOPEN=false;WKFOLD=false;save();paint();return;}
   if(a==='wkfold'){WKFOLD=!WKFOLD;paint();return;}
+  if(a==='bakrestore'){
+    const i=+b.dataset.i;
+    let arr=[];try{arr=JSON.parse(localStorage.getItem('yt_bak_v1')||'[]');}catch(e){arr=[];}
+    const snap=arr[i];if(!snap||!snap.data)return;
+    if(!confirm('ترجّع نسخة '+new Date(snap.at).toLocaleString('ar-EG')+'؟ ('+countTasks(snap.data)+' مهمة)'))return;
+    backup('قبل الرجوع لنسخة قديمة');
+    const cur=S;Object.keys(cur).forEach(k=>{delete cur[k];});
+    Object.assign(cur,JSON.parse(JSON.stringify(snap.data)));
+    try{purgeDead();}catch(e){}
+    save();paint();toast('رجعت النسخة');return;}
   if(a==='undo'){undoStep();return;}
   if(a==='redo'){redoStep();return;}
   if(a==='theme'){if(Date.now()-THT<350)return;THT=Date.now();setTheme(THEME==='light'?'dark':'light');paint();return;}
