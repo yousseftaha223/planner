@@ -504,17 +504,20 @@ function meView(){
   </div>${navBar()}`;
 }
 /* ---------- router + events ---------- */
-function paint(){
+function paint(keepScroll){
+  const y=keepScroll===false?0:(window.scrollY||window.pageYOffset||0);
   const h=TAB==='today'?todayView():TAB==='week'?weekView():TAB==='goals'?goalsView():meView();
   document.getElementById('app').innerHTML=h;
   if(TAB==='goals')drawWheel();
-  window.scrollTo(0,0);
+  if(keepScroll===false){window.scrollTo(0,0);return;}
+  window.scrollTo(0,y);
+  requestAnimationFrame(()=>{window.scrollTo(0,y);requestAnimationFrame(()=>window.scrollTo(0,y));});
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]');if(!b)return;
   const a=b.dataset.act,d=day(K());
   if(a==='theme'){setTheme(THEME==='light'?'dark':'light');paint();return;}
-  if(a==='tab'){TAB=b.dataset.t;paint();return;}
+  if(a==='tab'){TAB=b.dataset.t;paint(false);return;}
   if(a==='cycle'){const t=d.tasks[+b.dataset.i];if(t){t.status=((t.status||0)+1)%4;save();paint();}return;}
   if(a==='big'){const t=d.tasks[+b.dataset.i];if(t){const on=!t.big;d.tasks.forEach(x=>x.big=false);t.big=on;save();paint();}return;}
   if(a==='trip'){const t=d.tasks[+b.dataset.i];if(t){t.out=!t.out;save();paint();}return;}
