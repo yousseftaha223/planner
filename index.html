@@ -1013,6 +1013,23 @@ function isHeavy(t){
 }
 const heavyMins=t=>isHeavy(t)?estMins(t):0;
 
+
+const EST_DEF={'مذاكرة':60,'جامعة':90,'قراءة':30,'سناكس':45,'موجة':60,'تصوير':120,'منتج':90,
+  'أوردرات':45,'تعافي':45,'جيم':60,'بيت':30,'إدارة':30};
+function histEst(domain){
+  const dm=domain||'إدارة';
+  const rows=[];
+  Object.keys(S.days||{}).sort().reverse().forEach(k=>{
+    const dd=S.days[k];if(!dd||!Array.isArray(dd.tasks))return;
+    dd.tasks.forEach(t=>{
+      if((t.status||0)===3&&(t.mins||0)>0&&(t.domain||'إدارة')===dm&&!t.out)rows.push(t.mins);
+    });
+  });
+  const use=rows.slice(0,30);
+  if(use.length>=3){return{mins:Math.round(use.reduce((a,b)=>a+b,0)/use.length),est:false,n:use.length};}
+  return{mins:EST_DEF[dm]||45,est:true,n:use.length};
+}
+
 function dayLoad(d){const live=(d.tasks||[]).filter(t=>(t.status||0)<3);
   return{big:live.filter(t=>t.big),floors:live.filter(t=>!t.big),mins:live.reduce((a,t)=>a+heavyMins(t),0),cap:S.dayCap||300};}
 const planPct=d=>{const t=d.tasks||[];if(!t.length)return 0;
@@ -1427,7 +1444,7 @@ function todayView(){
             <select id="ndom" style="flex:1">${DOMAINS.concat(EXTRA).map(x=>`<option>${x}</option>`).join('')}</select>
             <select id="nbig" style="flex:1"><option value="">مهمة عادية</option><option value="1">★ مهمة كبيرة</option></select></div>
           <div class="row" style="margin-top:8px">
-            <input id="nmins" type="number" inputmode="numeric" min="0" max="1440" placeholder="وقت متوقع (دقايق)" style="flex:1">
+            <div style="flex:1"><input id="nmins" type="number" inputmode="numeric" min="0" max="1440" placeholder="وقت متوقع (دقايق)"><span class="thint" id="nminshint">تقديري ~ ${arNum(histEst('مذاكرة').mins)} د</span></div>
             <div style="flex:1"><input id="nat" class="tinput" inputmode="numeric" placeholder="الوقت: 3.30 أو 10 م"><span class="thint" data-for="nat"></span></div></div>
           <div class="row" style="margin-top:8px">
             <input id="nmin" placeholder="الحد الأدنى (٣ صفحات)" style="flex:1">
@@ -1480,7 +1497,7 @@ function editSheet(){
       <div class="row starsel" style="gap:6px">${[1,2,3,4].map(v=>`<button class="mini starv ${starsOf(t)===v?'on':''}" data-act="pickstars" data-v="${v}">${'★'.repeat(v)}</button>`).join('')}</div>
       <div class="note" style="margin-top:4px">٤ مهم وعاجل (أخضر) · ٣ عاجل مش مهم (أحمر) · ٢ مهم مش عاجل (أصفر) · ١ عادي (أزرق)</div>
       <div class="row" style="margin-top:8px">
-        <div style="flex:1"><label>وقت متوقع (دقايق)</label><input id="emins" type="number" inputmode="numeric" min="0" max="1440" value="${t.mins||''}"></div>
+        <div style="flex:1"><label>وقت متوقع (دقايق)</label><input id="emins" type="number" inputmode="numeric" min="0" max="1440" value="${t.mins||''}"><span class="thint" id="eminshint">${t.mins?'':'تقديري ~ '+arNum(histEst(t.domain||'إدارة').mins)+' د'}</span></div>
         <div style="flex:1"><label>ساعة البلوك</label><input id="eat" class="tinput" inputmode="numeric" placeholder="3.30 أو 10 م" value="${to12(t.at)}"><span class="thint" data-for="eat"></span></div>
       </div>
       <div class="row" style="margin-top:8px">
@@ -1898,7 +1915,7 @@ document.addEventListener('click',e=>{
     const nm=document.getElementById('et').value.trim();
     if(!nm){toast('اكتب اسم المهمة الأول');return;}
     const mv=document.getElementById('emins').value.trim();
-    const mn=mv===''?0:parseInt(mv);
+    const mn=mv===''?histEst(document.getElementById('edom').value).mins:parseInt(mv);
     if(isNaN(mn)||mn<0||mn>1440){toast('الوقت المتوقع لازم يكون بين ٠ و١٤٤٠ دقيقة');return;}
     t.title=nm;
     t.domain=document.getElementById('edom').value;
@@ -1942,7 +1959,8 @@ document.addEventListener('click',e=>{
     const t=document.getElementById('nt').value.trim();
     if(!t){toast('اكتب اسم المهمة الأول');return;}
     const mv=document.getElementById('nmins').value.trim();
-    const mn=mv===''?0:parseInt(mv);
+    const domSel=document.getElementById('ndom').value;
+    const mn=mv===''?histEst(domSel).mins:parseInt(mv);
     if(isNaN(mn)||mn<0||mn>1440){toast('الوقت المتوقع لازم يكون بين ٠ و١٤٤٠ دقيقة');return;}
     const dom=document.getElementById('ndom').value;
     const atRaw=document.getElementById('nat').value||'';
@@ -2014,6 +2032,10 @@ document.addEventListener('input',e=>{
     save();drawWheel();}
 });
 document.addEventListener('change',e=>{
+  if(e.target.id==='ndom'){const h=document.getElementById('nminshint');if(h){const es=histEst(e.target.value);
+    h.textContent=(es.est?'تقديري ~ ':'من تاريخك ~ ')+arNum(es.mins)+' د';}return;}
+  if(e.target.id==='edom'){const h=document.getElementById('eminshint');if(h){const es=histEst(e.target.value);
+    h.textContent=(es.est?'تقديري ~ ':'من تاريخك ~ ')+arNum(es.mins)+' د';}return;}
   if(e.target.id==='smethod'){S.method=e.target.value;save();paint();toast('اتغيرت طريقة الحساب');return;}
   if(e.target.id==='srem'){const v=e.target.value.trim();
     if(!validHM(v)){toast('الساعة لازم تكون بصيغة ٢٤ ساعة زي 11:30');return;}
