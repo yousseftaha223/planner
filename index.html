@@ -320,8 +320,8 @@ const groupOf=d=>{for(const g in GROUPS)if(GROUPS[g].includes(d))return g;return
 const FKEYS=['مذاكرة','جامعة','موجة','أوردرات','سناكس','تعافي','جيم','إدارة'];
 const SUP=[{id:'creatine',label:'كرياتين',note:'كل يوم'},{id:'iron',label:'حديد',note:'يوم ويوم'},
   {id:'omega',label:'أوميجا ٣ + فيتامين د',note:'أيام مفيش حديد'},{id:'mag',label:'ماغنيسيوم + مالتي ريلاكس',note:'بعد التمرين، قبل النوم'}];
-const TYPES=['جمعة','عادي','تصوير'];
-const FORBID={'جمعة':'ممنوع تحمّل اليوم بشغل كتير — يوم راحة وأهل','عادي':'ممنوع أكتر من ٣ بلوكات تقيلة','تصوير':'ممنوع مذاكرة عميقة'};
+const TYPES=['جامعة','تصوير','منتج'];
+const FORBID={'جامعة':'ممنوع بلوكات مذاكرة طويلة — اليوم متقطّع','تصوير':'ممنوع مذاكرة عميقة','منتج':'ممنوع المشاوير والميتنجات — يوم إنتاج'};
 
 function blank(){return{v:1,name:'يوسف',city:{lat:30.871744,lon:30.826868,label:'قليب ابيار، كفر الزيات'},
   wake:'11:30',bed:'03:00',dayCap:300,tripMin:30,moveGoal:210,days:{},types:{},wheel:{},filter:'',filterDay:''};}
@@ -337,7 +337,7 @@ const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
 const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);};
 const K=()=>dkey(today());
 function day(k){k=k||K();if(!S.days[k])S.days[k]={tasks:[],habits:{},supp:{},mood:null,sleep:{bed:'',wake:''},dump:[],move:0};return S.days[k];}
-function typeOf(k){const v=S.types[k];if(v&&FORBID[v])return v;return parseKey(k).getDay()===3?'تصوير':'عادي';}
+function typeOf(k){const v=S.types[k];if(v&&FORBID[v])return v;return parseKey(k).getDay()===3?'تصوير':'منتج';}
 const dayNum=k=>parseInt(String(k).slice(-2),10);
 function supDue(id,k){const n=dayNum(k);if(id==='iron')return n%2===0;if(id==='omega')return n%2===1;return true;}
 const ARN='٠١٢٣٤٥٦٧٨٩';
@@ -461,7 +461,7 @@ function lastBackup(){try{const a=JSON.parse(localStorage.getItem(BAK)||'[]');re
   let ch=false;
   Object.keys(S.days||{}).forEach(k=>{(S.days[k].tasks||[]).forEach(t=>{if(!t.id){t.id=uid();ch=true;}});});
   if(S.filterDay!==K()){if(S.filter){S.filter='';ch=true;}S.filterDay=K();ch=true;}
-  Object.keys(S.types||{}).forEach(k=>{if(!FORBID[S.types[k]]){S.types[k]='عادي';ch=true;}});
+  Object.keys(S.types||{}).forEach(k=>{if(!FORBID[S.types[k]]){S.types[k]='منتج';ch=true;}});
   if(ch)save();
 })();
 
