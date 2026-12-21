@@ -834,10 +834,17 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .tblk.sel{outline:2px solid var(--acc);box-shadow:none}
 [data-theme=dark] .tstripcol{background:rgba(255,255,255,.05)}
 
-/* time column on the LEFT */
-.tline{margin-inline-start:0;margin-inline-end:54px}
-.tstripcol{inset-inline-start:auto;inset-inline-end:-54px}
-.tlab{inset-inline-start:auto;inset-inline-end:-54px}
+/* time column on the LEFT + عمودين لليوم */
+.tline{margin-inline-start:0;margin-inline-end:0}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;direction:ltr}
+.tcol{position:relative;margin-inline-end:54px;direction:rtl}
+.tcol .tstripcol{inset-inline-start:auto;inset-inline-end:-54px}
+.tcol .tlab{inset-inline-start:auto;inset-inline-end:-54px}
+.tcol .thov{inset-inline:0}
+.tblk.cont-t{border-top-style:dashed;border-top-left-radius:0;border-top-right-radius:0}
+.tblk.cont-b{border-bottom-left-radius:0;border-bottom-right-radius:0}
+@media(max-width:559px){.tgrid{gap:8px}.tcol{margin-inline-end:40px}
+  .tcol .tstripcol,.tcol .tlab{inset-inline-end:-40px;width:38px}}
 /* block controls */
 .tbctl{position:absolute;inset-inline-start:auto;inset-inline-end:4px;top:4px;display:flex;flex-direction:row-reverse;gap:4px;z-index:7}
 .tbctl button{width:22px;height:22px;border-radius:7px;font-size:12px;line-height:1;font-family:inherit;
@@ -2138,27 +2145,38 @@ function timelineView(){
     return{t:t,st:s0,dur:Math.max(30,Math.ceil(totalMins(t)/30)*30)};});
   timed.forEach(x=>{if(x.st<start)start=Math.floor(x.st/60)*60;if(x.st+x.dur>end)end=Math.ceil((x.st+x.dur)/60)*60;});
   const SLOTS=Math.round((end-start)/30);
-  TBSTART=start;TBSLOTS=SLOTS;TBROW=window.innerWidth<560?26:30;
+  const HALF=Math.max(1,Math.ceil(SLOTS/2));
+  TBSTART=start;TBSLOTS=HALF;TBROW=window.innerWidth<560?26:30;
   const ROW=TBROW;
   timed.sort((a,b)=>a.st-b.st||b.dur-a.dur);
   const le=[];timed.forEach(x=>{let l=0;while(le[l]!=null&&le[l]>x.st)l++;le[l]=x.st+x.dur;x.lane=l;});
   const LANES=Math.max(1,le.length);
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
-  let rows='';
-  for(let i=0;i<=SLOTS;i++){const m=start+i*30,isH=(m%60===0);
-    rows+=`<div class="trow${isH?' h':''}" style="top:${i*ROW}px"></div>`;
-    if(isH){const hh=Math.floor(m/60)%24,h12=hh%12===0?12:hh%12;
-      const sfx=(i===0||h12===12)?(hh<12?'ص':'م'):'';
-      rows+=`<span class="tlab${i===0?' f':''}" style="top:${i*ROW}px">${arNum(h12)}${sfx?'<i>'+sfx+'</i>':''}</span>`;}}
-  const blocks=timed.map(x=>{const t=x.t,st=starsOf(t),done=(t.status||0)===3,selb=SEL===t.id;
-    const top=(x.st-start)/30*ROW,hh=x.dur/30*ROW-4;
-    const ind=(LANES>1?x.lane*8:0);
-    return `<div class="tblk s${st}${done?' done':''}${selb?' sel':''}" data-act="tbedit" data-id="${t.id}"
-      style="top:${top}px;height:${Math.max(20,hh)}px;inset-inline-start:${ind}px">
-      <i class="tbh2 hs" data-h="s"></i><i class="tbh2 he" data-h="e"></i>
-      <b>${esc(t.title)}</b><span>${to12(t.at)} · ${arNum(x.dur)} دقيقة</span>
-      ${selb?`<div class="tbctl"><button class="ok" data-act="tbdone" data-id="${t.id}" aria-label="تمت">✓</button><button class="no" data-act="tbclose" data-id="${t.id}" aria-label="شيلها من الجدول">×</button></div>`:''}</div>`;}).join('');
-  const nowLine=(nm>=start&&nm<=end)?`<div class="tnow" style="top:${(nm-start)/30*ROW}px"><i></i></div>`:'';
+  function colHtml(ci){
+    const c0=ci*HALF,c1=Math.min(SLOTS,c0+HALF);
+    let rows='';
+    for(let i=c0;i<=c1;i++){const m=start+i*30,isH=(m%60===0),top=(i-c0)*ROW;
+      rows+=`<div class="trow${isH?' h':''}" style="top:${top}px"></div>`;
+      if(isH){const hh=Math.floor(m/60)%24,h12=hh%12===0?12:hh%12;
+        const sfx=(i===0||h12===12)?(hh<12?'ص':'م'):'';
+        rows+=`<span class="tlab${i===0?' f':''}" style="top:${top}px">${arNum(h12)}${sfx?'<i>'+sfx+'</i>':''}</span>`;}}
+    const blocks=timed.map(x=>({x:x,a:(x.st-start)/30,b:(x.st-start+x.dur)/30}))
+      .filter(o=>o.a<c1&&o.b>c0).map(o=>{
+      const x=o.x,t=x.t,st=starsOf(t),done=(t.status||0)===3,selb=SEL===t.id;
+      const s0=Math.max(o.a,c0),s1=Math.min(o.b,c1);
+      const top=(s0-c0)*ROW,hh=(s1-s0)*ROW-4;
+      const ind=(LANES>1?x.lane*8:0);
+      const contT=o.a<c0?' cont-t':'',contB=o.b>c1?' cont-b':'';
+      return `<div class="tblk s${st}${done?' done':''}${selb?' sel':''}${contT}${contB}" data-act="tbedit" data-id="${t.id}"
+        style="top:${top}px;height:${Math.max(20,hh)}px;inset-inline-start:${ind}px">
+        <i class="tbh2 hs" data-h="s"></i><i class="tbh2 he" data-h="e"></i>
+        <b>${esc(t.title)}</b><span>${to12(t.at)} · ${arNum(x.dur)} دقيقة</span>
+        ${selb?`<div class="tbctl"><button class="ok" data-act="tbdone" data-id="${t.id}" aria-label="تمت">✓</button><button class="no" data-act="tbclose" data-id="${t.id}" aria-label="شيلها من الجدول">×</button></div>`:''}</div>`;}).join('');
+    const nowLine=(nm>=start+c0*30&&nm<start+c1*30)
+      ?`<div class="tnow" style="top:${(nm-(start+c0*30))/30*ROW}px"><i></i></div>`:'';
+    return `<div class="tcol" data-col="${ci}" style="height:${(c1-c0)*ROW}px"><div class="tstripcol"></div>${rows}${blocks}${nowLine}</div>`;
+  }
+  const grid=`<div class="tgrid">${colHtml(0)}${colHtml(1)}</div>`;
   const unplaced=(d.tasks||[]).filter(t=>!t.at).map((t,i)=>({t:t,i:i})).sort((a,b)=>starsOf(b.t)-starsOf(a.t));
   const side=unplaced.length?unplaced.map(o=>{const t=o.t,st=starsOf(t);
     return `<div class="ditem s${st}" data-act="tbs" data-id="${t.id}"><span class="ds">${'★'.repeat(st)}</span><b>${esc(t.title)}</b><i>${arNum(estMins(t)||60)}د</i></div>`;}).join('')
@@ -2172,7 +2190,7 @@ function timelineView(){
     ${topBar()}
     <h1 class="up d1">خط <em>اليوم</em></h1>
     <div class="up d1 sub">من ${to12(hmOf(start))} لـ ${to12(hmOf(end))} · ${arNum(timed.length)} بلوك · ${arNum(unplaced.length)} من غير وقت</div>
-    <div class="card tcard up d2"><div class="tline" id="tline" style="height:${SLOTS*ROW}px"><div class="tstripcol"></div>${rows}${blocks}${nowLine}</div></div>
+    <div class="card tcard up d2"><div class="tline" id="tline">${grid}</div></div>
     <div class="tbhint">اسحب البلوك لفوق أو تحت تنقله، واسحب طرفه من فوق أو تحت تطوّله أو تقصّره. دوسة على البلوك تفتح التعديل السريع.</div>
     <div class="tbcard up d3"><div class="tbh2">مهام النهاردة من غير وقت <span>${arNum(unplaced.length)}</span></div>${side}</div>
     <div class="tbcard up d3"><div class="tbh2">المهام الغير منتهية <span>${arNum(unf.length)}</span></div>${unfHtml}</div>
@@ -2205,11 +2223,20 @@ function tbSheet(){
 }
 function hmOf(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60);}
 function tbSlotAt(x,y){
-  const el=document.getElementById('tline');if(!el)return null;
-  const r=el.getBoundingClientRect();
-  if(y<r.top-30||y>r.bottom+30)return null;
-  let i=Math.round((y-r.top-2)/TBROW);
-  if(i<0)i=0;if(i>TBSLOTS-1)i=TBSLOTS-1;return i;
+  const cols=document.querySelectorAll('.tcol');if(!cols.length)return null;
+  for(let ci=0;ci<cols.length;ci++){const r=cols[ci].getBoundingClientRect();
+    if(x<r.left-8||x>r.right+8)continue;
+    if(y<r.top-34||y>r.bottom+34)return null;
+    let i=Math.round((y-r.top-2)/TBROW);
+    if(i<0)i=0;if(i>TBSLOTS-1)i=TBSLOTS-1;
+    return ci*TBSLOTS+i;}
+  return null;
+}
+function tbColAt(x,y){
+  const cols=document.querySelectorAll('.tcol');
+  for(let ci=0;ci<cols.length;ci++){const r=cols[ci].getBoundingClientRect();
+    if(x>=r.left-8&&x<=r.right+8&&y>=r.top-34&&y<=r.bottom+34)return cols[ci];}
+  return null;
 }
 /* ---------- router + events ---------- */
 function paint(keepScroll){
@@ -2496,9 +2523,11 @@ document.addEventListener('pointerdown',e=>{
   const id=(it&&it.dataset.id)||(bk&&bk.dataset.id);
   DRP={x:e.clientX,y:e.clientY};
   DRT=setTimeout(()=>{
-    DR={mode:it?'new':'move',id:id};JUSTDRAG=Date.now();
+    const tt=(day(K()).tasks||[]).find(x=>x.id===id);
+    const rw=Math.max(1,Math.ceil(totalMins(tt||{mins:60})/30));
+    DR={mode:it?'new':'move',id:id,rows:rw};JUSTDRAG=Date.now();
     document.body.classList.add('tbdrag');
-    const t=(day(K()).tasks||[]).find(x=>x.id===id);
+    const t=tt;
     DRGHOST=document.createElement('div');DRGHOST.className='tbghost';
     DRGHOST.textContent=t?t.title:'';document.body.appendChild(DRGHOST);
     try{if(navigator.vibrate)navigator.vibrate(10);}catch(_){}
@@ -2507,11 +2536,12 @@ document.addEventListener('pointerdown',e=>{
 document.addEventListener('pointermove',e=>{
   if(!DR){if(DRT&&DRP&&Math.abs(e.clientX-DRP.x)+Math.abs(e.clientY-DRP.y)>12){clearTimeout(DRT);DRT=null;}return;}
   if(DRGHOST){DRGHOST.style.left=(e.clientX-60)+'px';DRGHOST.style.top=(e.clientY-54)+'px';}
-  const tl=document.getElementById('tline');
-  if(tl){const old=tl.querySelector('.thov');if(old)old.remove();
-    if(DR.mode!=='resize'){const s0=tbSlotAt(e.clientX,e.clientY);
-      if(s0!=null){const dv=document.createElement('div');dv.className='thov';
-        dv.style.top=(s0*TBROW)+'px';dv.style.height=TBROW+'px';tl.appendChild(dv);}}}
+  document.querySelectorAll('.thov').forEach(o=>o.remove());
+  if(DR.mode!=='resize'){const s0=tbSlotAt(e.clientX,e.clientY),col=tbColAt(e.clientX,e.clientY);
+    if(s0!=null&&col){const rows=Math.max(1,DR.rows||1);
+      const local=s0%TBSLOTS,ls=Math.min(local,Math.max(0,TBSLOTS-rows));
+      const dv=document.createElement('div');dv.className='thov';
+      dv.style.top=(ls*TBROW)+'px';dv.style.height=(rows*TBROW)+'px';col.appendChild(dv);}}
   if(e.cancelable)e.preventDefault();
 },{passive:false});
 function tbEnd(e){
@@ -2519,7 +2549,7 @@ function tbEnd(e){
   if(!DR)return;
   const dr=DR;DR=null;document.body.classList.remove('tbdrag');
   if(DRGHOST){DRGHOST.remove();DRGHOST=null;}
-  const tl=document.getElementById('tline');if(tl){const o=tl.querySelector('.thov');if(o)o.remove();}
+  document.querySelectorAll('.thov').forEach(o=>o.remove());
   JUSTDRAG=Date.now();
   const d=day(K());const t=(d.tasks||[]).find(x=>x.id===dr.id);if(!t)return;
   if(dr.mode==='new'||dr.mode==='move'){
