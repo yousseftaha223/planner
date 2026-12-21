@@ -463,21 +463,21 @@ body.tbdrag .tbb{opacity:.85}
 }
 
 /* ---------- vertical multi-column timebox ---------- */
-.tbsc2{display:flex;flex-direction:row;gap:4px;overflow-x:auto;padding:2px 0 6px;overscroll-behavior-x:contain}
+.tbsc2{display:flex;flex-direction:row;direction:ltr;gap:5px;overflow-x:auto;padding:2px 0 6px;overscroll-behavior-x:contain}
 .tbcol{flex:0 0 auto}
-.tbch{font-size:8px;color:var(--mut);text-align:center;padding:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.tbrow2{display:flex;align-items:flex-start;gap:3px}
-.tblabw{position:relative;width:28px;flex:0 0 28px}
-.tbl2{position:absolute;inset-inline-start:0;width:28px;text-align:center;font-size:8px;color:var(--mut);letter-spacing:-.3px;
+
+.tbrow2{display:flex;flex-direction:row;direction:ltr;align-items:flex-start;gap:3px}
+.tblabw{position:relative;width:26px;flex:0 0 26px}
+.tbl2{position:absolute;left:0;width:26px;text-align:center;font-size:8.5px;color:var(--mut);letter-spacing:-.2px;
   transform:translateY(-50%);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbcol2{position:relative;width:62px;flex:0 0 62px;border-radius:8px;background:var(--card2);overflow:hidden}
-@media(min-width:820px){.tbcol2{width:104px;flex:0 0 104px}.tblabw{width:38px;flex:0 0 38px}.tbl2{width:38px;font-size:9px}}
+.tbcol2{position:relative;width:84px;flex:0 0 auto;border-radius:8px;background:var(--card2);overflow:hidden}
+@media(min-width:820px){.tbcol2{flex:0 0 auto}.tblabw{width:38px;flex:0 0 38px}.tbl2{width:38px;font-size:9px}}
 .tbc2{position:absolute;inset-inline:0;border-top:1px dashed var(--line);opacity:.6}
 .tbc2.h{opacity:1;border-top-style:solid}
 .tbc2.o{background:rgba(0,0,0,.022)}
 [data-theme=dark] .tbc2.o{background:rgba(255,255,255,.028)}
 .tbc2.over{background:var(--accsoft);box-shadow:inset 0 0 0 2px var(--acc)}
-.tbb2{position:absolute;inset-inline:3px;border-radius:8px;padding:5px 5px 3px;overflow:hidden;
+.tbb2{position:absolute;inset-inline:3px;direction:rtl;border-radius:8px;padding:5px 5px 3px;overflow:hidden;
   border:1px solid var(--tc);border-inline-start:4px solid var(--tc);background:var(--tcb);z-index:2;
   display:flex;flex-direction:column;gap:1px;justify-content:flex-start;touch-action:pan-y;cursor:grab}
 .tbb2 b{font-size:9px;font-weight:600;line-height:1.28;overflow:hidden;display:-webkit-box;
@@ -495,6 +495,165 @@ body.tbdrag .tbb{opacity:.85}
 .tbnow2 i{position:absolute;inset-inline-start:2px;top:-7px;width:14px;height:14px;border-radius:50%;
   background:var(--acc2);box-shadow:0 0 0 3px var(--card)}
 .tbnow2::before{content:'';position:absolute;inset-inline-start:-3px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--acc2)}
+
+/* ================= design variants for اليوم (local preview only) ================= */
+/* ---- 1) نظيف وهادي ---- */
+body .tbmain{box-shadow:none;background:var(--card)}
+body .tbcol2{background:var(--card2);border-radius:10px}
+body .tbsc2{gap:6px}
+body .tbc2{border-top:1px solid var(--line);opacity:.35}
+body .tbc2.h{opacity:.7}
+body .tbc2.o{background:transparent}
+body .tbb2{border:none;border-inline-start:3px solid var(--tc);border-radius:11px;padding:6px 7px;background:var(--tcb)}
+body .tbb2 b{font-size:10px}
+body .tbb2 b{font-size:9.5px;font-weight:500}
+body .tbb2 span{font-size:8px}
+body .tbl2{font-size:8px;color:var(--mut);font-weight:400}
+body .tbch{font-size:8px;color:var(--mut);font-weight:400}
+body .tbb2.s4{--tc:#6FA981;--tcb:rgba(111,169,129,.11)}
+body .tbb2.s3{--tc:#C97A70;--tcb:rgba(201,122,112,.10)}
+body .tbb2.s2{--tc:#C6A15B;--tcb:rgba(198,161,91,.12)}
+body .tbb2.s1{--tc:#8FA3B8;--tcb:rgba(143,163,184,.10)}
+body .tbnow2{height:1px;background:var(--acc)}
+/* ---- 2) جرافيكي قوي ---- */
+body[data-tl="2"] .tbmain{background:var(--card);border:1px solid var(--line)}
+body[data-tl="2"] .tbcol2{background:var(--card2)}
+body[data-tl="2"] .tbsc2{gap:5px}
+body[data-tl="2"] .tbc2{border-top:1px solid var(--line);opacity:.5}
+body[data-tl="2"] .tbc2.h{opacity:1;border-top-width:2px;border-top-color:var(--ink)}
+body[data-tl="2"] .tbc2.o{background:transparent}
+body[data-tl="2"] .tbb2{background:var(--tc);border:none;border-radius:9px;padding:7px 6px 4px;box-shadow:0 6px 14px rgba(0,0,0,.14)}
+body[data-tl="2"] .tbb2 b{color:#fff;font-size:10px;font-weight:700;line-height:1.25}
+body[data-tl="2"] .tbb2 span{color:rgba(255,255,255,.9);font-size:8.5px;font-weight:600}
+body[data-tl="2"] .tbh2::after{background:#fff;opacity:.8}
+body[data-tl="2"] .tbl2{font-size:9px;font-weight:700;color:var(--ink)}
+body[data-tl="2"] .tbch{font-size:8.5px;font-weight:700;color:var(--ink)}
+body[data-tl="2"] .tbnow2{height:2px;background:#E8452F}
+/* ---- 3) مجلة / بطاقات ---- */
+body[data-tl="3"] .tbmain{box-shadow:none;background:transparent;border:none;padding:0}
+body[data-tl="3"] .tbcol2{background:transparent}
+body[data-tl="3"] .tbsc2{gap:6px}
+body[data-tl="3"] .tbc2{border-top:1px dashed var(--line);opacity:.3}
+body[data-tl="3"] .tbc2.h{opacity:.5}
+body[data-tl="3"] .tbc2.o{background:transparent}
+body[data-tl="3"] .tbrow2{flex-direction:row-reverse;gap:5px}
+body[data-tl="3"] .tblabw{width:36px;flex:0 0 36px}
+body[data-tl="3"] .tbl2{width:36px;font-size:11px;font-weight:700;color:var(--ink);letter-spacing:-.6px}
+body[data-tl="3"] .tbch{display:none}
+body[data-tl="3"] .tbb2{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  box-shadow:0 6px 16px rgba(150,120,80,.13);padding:7px 7px 5px;border-inline-start-width:1px}
+body[data-tl="3"] .tbb2 b{font-size:9.5px;font-weight:600}
+body[data-tl="3"] .tbb2 span{font-size:8px}
+body[data-tl="3"] .tbb2::before{content:'';position:absolute;inset-inline-start:-1px;top:-1px;bottom:-1px;width:4px;
+  border-radius:14px 0 0 14px;background:var(--tc)}
+[data-theme=dark] body[data-tl="3"] .tbb2{box-shadow:0 6px 16px rgba(0,0,0,.4)}
+body[data-tl="3"] .tbnow2{height:1px;background:var(--acc)}
+
+/* ---- inline block editing ---- */
+.tbh2{display:none}
+.tbb2.sel{outline:2px solid var(--acc);outline-offset:-1px;box-shadow:0 0 0 4px var(--accsoft);z-index:6}
+.tbb2.sel .tbh2{display:block}
+.tbb2.sel .tbh2::after{background:var(--acc);opacity:1}
+.tbctl{position:absolute;inset-inline-end:2px;top:2px;display:flex;gap:3px;z-index:7}
+.tbctl button{font-size:8px;line-height:1;padding:3px 5px;border-radius:6px;border:1px solid var(--acc);
+  background:var(--card);color:var(--acc);font-family:inherit;cursor:pointer}
+.tbctl button:active{transform:scale(.94)}
+body[data-tl="2"] .tbctl button{background:#fff;color:#111;border-color:#fff}
+
+.tbl2 i{font-style:normal;font-size:6.5px;opacity:.8;margin-inline-start:1px}
+body[data-tl="3"] .tbrow2{flex-direction:row;direction:ltr}
+body[data-tl="3"] .tblabw{width:30px;flex:0 0 30px}
+body[data-tl="3"] .tbl2{width:30px;font-size:11px;font-weight:700;color:var(--ink)}
+
+/* ---- layout symmetry fixes ---- */
+.tbw{width:100%;max-width:100%}
+.tbw>*{max-width:100%}
+.tbmain{min-width:0}
+.tbside{width:100%;min-width:0}
+.tbcard{width:100%}
+.tbh2{align-items:center}
+.tbcard .tbh2 h2{margin:0}
+
+/* ---- symmetry pass 2 ---- */
+.sect .hd{align-items:center}
+.sect .hd h2,.sect .hd span{line-height:1.4}
+.trip{min-height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
+.task .mta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.task .acts{display:flex;flex-direction:column;gap:6px;align-items:center}
+.task .mt{gap:8px;row-gap:4px}
+.prs div{min-width:0}
+.loadbar{border-radius:12px}
+
+/* ---- vertical block star colors (global) ---- */
+.tbb2.s4{--tc:#2E8B52;--tcb:rgba(46,139,82,.14)}
+.tbb2.s3{--tc:#C63B2E;--tcb:rgba(198,59,46,.13)}
+.tbb2.s2{--tc:#C07800;--tcb:rgba(214,145,20,.16)}
+.tbb2.s1{--tc:#2F6FC4;--tcb:rgba(47,111,196,.13)}
+[data-theme=dark] .tbb2.s4{--tc:#4BD98A;--tcb:rgba(75,217,138,.17)}
+[data-theme=dark] .tbb2.s3{--tc:#FF7A6B;--tcb:rgba(255,122,107,.17)}
+[data-theme=dark] .tbb2.s2{--tc:#F5B841;--tcb:rgba(245,184,65,.17)}
+[data-theme=dark] .tbb2.s1{--tc:#6AA8FF;--tcb:rgba(106,168,255,.17)}
+
+/* ---- variant 3 polish ---- */
+body[data-tl="3"] .tbrow2{flex-direction:row-reverse;gap:4px}
+body[data-tl="3"] .tblabw{width:32px;flex:0 0 32px}
+body[data-tl="3"] .tbl2{width:32px;font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.6px}
+body[data-tl="3"] .tbl2 i{font-size:7.5px;font-weight:600}
+body[data-tl="3"] .tbb2{inset-inline:4px;border:1px solid var(--line);border-inline-start:4px solid var(--tc);border-radius:14px}
+body[data-tl="3"] .tbb2::before{display:none}
+body[data-tl="3"] .tbb2 b{font-size:10px}
+body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
+
+/* today summary strip */
+.tstrip{display:flex;gap:6px;margin-top:14px;align-items:stretch}
+.tstrip .tb-fix{flex:1.2;min-width:0;background:rgba(198,59,46,.12);border:1px solid #C63B2E;border-radius:12px;
+  padding:7px 9px;display:flex;flex-direction:column;gap:1px}
+.tstrip .tb-fix b{font-size:11.5px;font-weight:700;color:#C63B2E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tstrip .tb-fix span{font-size:9.5px;color:var(--mut)}
+.tstrip .tb-big{flex:1.4;min-width:0;background:var(--accsoft);border:1px solid var(--acc);border-radius:12px;
+  padding:7px 9px;display:flex;flex-direction:column;gap:1px}
+.tstrip .tb-big b{font-size:11.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tstrip .tb-big span{font-size:9.5px;color:var(--mut)}
+.tstrip .tb-mini{display:flex;flex-direction:column;gap:4px;justify-content:center}
+.tstrip .tb-mini i{font-style:normal;font-size:9.5px;color:var(--mut);background:var(--card2);border:1px solid var(--line);
+  border-radius:8px;padding:3px 6px;white-space:nowrap;text-align:center}
+[data-theme=dark] .tstrip .tb-fix{background:rgba(255,122,107,.14);border-color:#FF7A6B}
+[data-theme=dark] .tstrip .tb-fix b{color:#FF9A8D}
+.prayrow{display:flex;gap:5px;justify-content:space-between;flex-wrap:wrap}
+.prayrow div{flex:1;min-width:0;text-align:center;font-size:10px;color:var(--mut);background:var(--card2);
+  border-radius:9px;padding:5px 2px}
+.prayrow div b{display:block;font-size:9px;font-weight:400;opacity:.8}
+.prayrow div.on{color:var(--acc);border:1px solid var(--acc)}
+
+.tbl2.f{transform:none}
+.tbb2.cont-b{border-bottom:2px dashed var(--tc)}
+.tbb2.cont-t{border-top:2px dashed var(--tc)}
+
+.tbb2 b.ct{font-size:8px;opacity:.55;font-weight:500}
+
+.tstrip .tb-big.wide{flex:3}
+.mini.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+
+.np{min-width:0}
+.np .big{font-size:19px;line-height:1.35;letter-spacing:-.3px}
+@media(min-width:420px){.np .big{font-size:22px}}
+
+/* donut by category */
+.dn{display:flex;gap:16px;align-items:center;justify-content:center;margin:2px 0 10px;position:relative}
+.dnw{position:relative;flex:0 0 auto;width:140px;height:140px}
+.dnc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.dnc b{font-size:19px;font-weight:700;letter-spacing:-.4px}
+.dnc i{font-style:normal;font-size:9px;color:var(--mut)}
+.lg{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1}
+.lgi{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--ink)}
+.lgi i{width:9px;height:9px;border-radius:3px;flex:0 0 auto}
+.lgi span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lgi b{font-weight:600;color:var(--mut);font-size:10.5px}
+.np{margin-top:2px;text-align:center}
+.np .lbl{font-size:10.5px;color:var(--mut)}
+.np .cap{font-size:10px;color:var(--mut);margin-top:2px}
+@media(max-width:559px){.dn{flex-direction:column;gap:10px}.lg{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}}
+@media(min-width:820px){.dn{gap:22px}}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
@@ -1024,6 +1183,80 @@ function wakeAvg(){
   const avg=Math.round(mins.reduce((a,b)=>a+b,0)/mins.length);
   return{hm:pad(Math.floor(avg/60))+':'+pad(avg%60),est:ks.length<3,n:ks.length};
 }
+
+function bedAvg(){
+  const ks=Object.keys(S.days||{}).filter(k=>S.days[k]&&S.days[k].sleep&&S.days[k].sleep.bed).sort().slice(-4);
+  const raw=S.bed||'03:00';
+  const p0=String(raw).split(':').map(Number);let m0=(p0[0]||0)*60+(p0[1]||0);if(m0<720)m0+=1440;
+  if(!ks.length)return{hm:raw,est:true,n:0,mins:m0};
+  const mins=ks.map(k=>{const p=String(S.days[k].sleep.bed).split(':').map(Number);let m=(p[0]||0)*60+(p[1]||0);if(m<720)m+=1440;return m;});
+  const avg=Math.round(mins.reduce((a,b)=>a+b,0)/mins.length);
+  return{hm:pad(Math.floor((avg%1440)/60))+':'+pad(avg%60),est:ks.length<3,n:ks.length,mins:avg};
+}
+function bedLeft(){
+  const b=bedAvg();const target=b.mins;
+  const n=new Date(),now=n.getHours()*60+n.getMinutes();
+  let diff=target-((target>1440&&now<720)?now+1440:now);
+  if(diff<0)diff+=1440;
+  const h=Math.floor(diff/60),m=diff%60;
+  let t2;
+  if(diff<=0)t2='عدّيت وقت نومك';
+  else if(h<=0)t2=arNum(m)+' دقيقة';
+  else t2=arNum(h)+' '+(h===1?'ساعة':h===2?'ساعتين':h<=10?'ساعات':'ساعة')+(m?' و'+arNum(m)+' دقيقة':'');
+  return{diff:diff,h:h,m:m,txt:t2};
+}
+function stripHtml(d){
+  const live=(d.tasks||[]).filter(t=>(t.status||0)<3);
+  const fixed=live.filter(t=>t.fixed||(t.domain||'')==='جامعة').sort((a,b)=>tmin(a.at||'99:99')-tmin(b.at||'99:99'))[0]||null;
+  const bigPool=live.filter(t=>t!==fixed);
+  const big=bigPool.filter(t=>t.big).sort((a,b)=>starsOf(b)-starsOf(a))[0]
+    ||bigPool.sort((a,b)=>starsOf(b)-starsOf(a))[0]||null;
+  const fix=fixed?`<div class="tb-fix"><b>${esc(fixed.title)}</b><span>ميعاد ثابت${fixed.at?' · '+to12(fixed.at):''}</span></div>`:'';
+  const bg=big?`<div class="tb-big${fixed?'':' wide'}"><b>${esc(big.title)}</b><span>المهمة الكبيرة</span></div>`
+    :`<div class="tb-big${fixed?'':' wide'}"><b>اختار مهمة كبيرة</b><span>دوس ★ على مهمة</span></div>`;
+  const gym=live.filter(t=>(t.domain||'')==='جيم').length;
+  const minis='<div class="tb-mini"><i>مكمل '+arNum(supDone(d,K()))+'/'+arNum(supDueCount(K()))+'</i><i>جيم '+(gym?'✓':'—')+'</i></div>';
+  return fix+bg+minis;
+}
+
+
+const CATS=[['مذاكرة','#2F6FC4'],['سناكس','#C07800'],['موجة','#7C5CBF'],['محتوى موجة','#C0508F'],['مواعيد','#C63B2E'],['تانية','#8A8F98']];
+function catOf(t){
+  const dm=t.domain||'';
+  if(t.fixed)return 'مواعيد';
+  if(dm==='مذاكرة'||dm==='جامعة'||dm==='قراءة')return 'مذاكرة';
+  if(dm==='سناكس')return 'سناكس';
+  if(dm==='أوردرات')return 'موجة';
+  if(dm==='موجة'||dm==='تصوير'||dm==='منتج')return 'محتوى موجة';
+  if(dm==='جيم'||dm==='تعافي')return 'مواعيد';
+  return 'تانية';
+}
+function donutHtml(d){
+  const tasks=(d.tasks||[]);
+  const map={};
+  tasks.forEach(t=>{const k=catOf(t);map[k]=map[k]||{n:0,done:0};map[k].n++;if((t.status||0)===3)map[k].done++;});
+  const rows=CATS.filter(c=>map[c[0]]).map(c=>({name:c[0],col:c[1],n:map[c[0]].n,done:map[c[0]].done}));
+  const total=rows.reduce((a,r)=>a+r.n,0);
+  if(!total)return '<div class="dn"><div class="dntxt">مفيش مهام النهاردة لسه</div></div>';
+  const R=52,SW=15,C=2*Math.PI*R;let off=0;
+  let arcs='';
+  rows.forEach(r=>{
+    const span=C*(r.n/total),gap=total>1?3:0;
+    const len=Math.max(0,span-gap);
+    arcs+=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${r.col}" stroke-opacity=".22" stroke-width="${SW}" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
+    const plen=len*(r.done/r.n);
+    if(plen>0.5)arcs+=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${r.col}" stroke-width="${SW}" stroke-linecap="round" stroke-dasharray="${plen} ${C-plen}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;
+    off+=span;
+  });
+  const doneAll=rows.reduce((a,r)=>a+r.done,0);
+  const legend=rows.map(r=>`<div class="lgi"><i style="background:${r.col}"></i><span>${esc(r.name)}</span><b>${arNum(r.done)}/${arNum(r.n)}</b></div>`).join('');
+  return `<div class="dn">
+    <div class="dnw"><svg width="140" height="140" viewBox="0 0 140 140">${arcs}</svg>
+      <div class="dnc"><b>${arNum(doneAll)}/${arNum(total)}</b><i>مهام خلصت</i></div></div>
+    <div class="lg">${legend}</div>
+  </div>`;
+}
+
 window.__dayWrite=function(patch,dateKey){
   try{
     const k=dateKey||K();const d=day(k);
@@ -1055,13 +1288,14 @@ window.__dayWrite=function(patch,dateKey){
 
 /* ---------- theme + shell ---------- */
 let THEME=(function(){try{return localStorage.getItem('yt_theme')||'light';}catch(e){return 'light';}})();
-let TAB='today';let THT=0;
+let TAB='today';
+let THT=0;
 let ADDOPEN=false;
 let EDIT=null;
 let UNDO=null;
 let TOAST=null,TOASTT=null;
 let FIRST=true;
-let TBS=null,TBCOL=30,TBSTART=0,TBSLOTS=0;
+let TBS=null,TBCOL=30,TBSTART=0,TBSLOTS=0,SEL=null,TBCW=84;
 let DR=null,DRT=null,DRGHOST=null,DRP=null,JUSTDRAG=0;
 function toast(msg,undo){TOAST={msg:msg,undo:!!undo};clearTimeout(TOASTT);
   paint();TOASTT=setTimeout(function(){TOAST=null;paint();},6500);}
@@ -1115,6 +1349,7 @@ function todayView(){
   const doneN=rows.filter(r=>r.t.status===3).length;
   const p=planPct(d),hp=habitsPct(d),over=fmins>(S.dayCap||300);
   const L=dayLoad(d);
+  const bl=bedLeft();
   const prs=PR.map(([key,label])=>`<div class="${np.label===label?'on':''}"><b>${label}</b>${pstr(pt[key])}</div>`).join('');
   const tasks=rows.length?rows.map(({t,i})=>{const st=t.status||0;const em=estMins(t);
     return `<div class="task ${st===3?'done':''} ${t.big?'big':''}" data-act="edit" data-i="${i}">
@@ -1157,13 +1392,11 @@ function todayView(){
     <div class="up d1 sub">
       ${typeOf(k)?('نوع اليوم '+esc(typeOf(k))+' · <span class="warn">'+esc(FORBID[typeOf(k)]||'')+'</span>'):'اختار نوع اليوم من «أسبوعي»'}</div>
     <div class="card hero up d2"><div class="glow"></div>
-      <div class="hin">
-        <div class="ring">${ringSvg(p,120,8)}<div class="v"><b>${p}%</b><i>خطة اليوم</i></div></div>
-        <div class="np"><div class="lbl">الجاي <b>${np.label}</b></div>
-          <div class="big">${pstr({h:np.at.getHours(),m:np.at.getMinutes()})}</div>
-          <div class="cap"><span class="bars"><i></i><i></i><i></i><i></i></span>${countdown(np.diff)}</div></div>
-      </div>
-      <div class="prs">${prs}</div>
+      ${donutHtml(d)}
+      <div class="np"><div class="lbl">باقي لحد ما تنام</div>
+        <div class="big">${bl.txt}</div>
+        <div class="cap">نومك المعتاد ~ ${to12(bedAvg().hm)}${bedAvg().est?' (تقديري)':''}</div></div>
+      <div class="tstrip">${stripHtml(d)}</div>
     </div>
     <div class="stats up d2">
       <div class="st"><span>العادات</span><b>${hp}%</b></div>
@@ -1207,6 +1440,8 @@ function todayView(){
         <div class="row" style="margin-top:12px;gap:6px">${['سيء','وحش','عادي','كويس','جامد'].map((l,i)=>
           `<button class="mini mood ${d.mood===i?'on':''}" data-act="mood" data-v="${i}">${l}</button>`).join('')}</div>
       </div></div>`:''}
+    <div class="sect up d4"><div class="hd"><h2>مواقيت الصلاة</h2><span>${esc((S.city&&S.city.label)||'')}</span></div>
+      <div class="prayrow">${prs}</div></div>
     ${S.show.dump?`<div class="sect up d4"><div class="hd"><h2>فضّي دماغك</h2><span>${(d.dump||[]).length?arNum(d.dump.length):''}</span></div>
       <textarea id="dmp" placeholder="اكتب أي حاجة في دماغك…"></textarea>
       <div class="row" style="margin-top:7px"><button class="mini" data-act="dumpadd">احفظها</button>
@@ -1241,6 +1476,8 @@ function editSheet(){
         <div style="flex:1"><label>الحد الأدنى</label><input id="emin" value="${esc(t.min||'')}"></div>
         <div style="flex:1"><label>أصغر خطوة للبدء</label><input id="efirst" value="${esc(t.first||'')}"></div>
       </div>
+      <div class="row" style="margin-top:8px"><button class="mini ${t.fixed?'on':''}" data-act="setfixed" data-i="${EDIT.i}">${t.fixed?'✓ ميعاد ثابت':'علّمها ميعاد ثابت'}</button>
+        <span class="note" style="flex:1">الميعاد الثابت = حاجة ماينفعش تتفوّت (تسليم، جامعة، امتحان).</span></div>
       <div class="row" style="margin-top:10px">
         <button class="mini" data-act="up" data-i="${EDIT.i}">↑ فوق</button>
         <button class="mini" data-act="down" data-i="${EDIT.i}">↓ تحت</button>
@@ -1364,10 +1601,10 @@ function meView(){
         <div class="row"><div style="flex:1"><label>خط العرض</label><input id="slat" inputmode="decimal" value="${S.city.lat}"></div>
           <div style="flex:1"><label>خط الطول</label><input id="slon" inputmode="decimal" value="${S.city.lon}"></div></div>
       </details>
-      <div class="row" style="margin-top:12px"><div style="flex:1"><label>سقف اليوم (دقيقة)</label><input id="scap" type="number" inputmode="numeric" min="30" max="1440" value="${S.dayCap}"></div>
-        <div style="flex:1"><label>مشوار كفر الزيات ذهاب (د)</label><input id="strip" type="number" inputmode="numeric" min="5" max="180" value="${S.tripMin}"></div></div>
+      <div class="row" style="margin-top:12px"><div style="flex:1"><label>أقصى دقايق شغل في اليوم</label><input id="scap" type="number" inputmode="numeric" min="30" max="1440" value="${S.dayCap}"></div>
+        <div style="flex:1"><label>مشوار كفر الزيات (رايح بس)</label><input id="strip" type="number" inputmode="numeric" min="5" max="180" value="${S.tripMin}"></div></div>
       <div class="row" style="margin-top:12px"><button class="btn" data-act="savesettings">حفظ</button></div>
-      <div class="note" style="margin-top:8px">أي مهمة برّا البيت بتاخد ضعف المشوار في حساب وقت اليوم.</div>
+      <div class="note" style="margin-top:8px">ده تنبيه مش منع: لو مهامك عدّت الرقم، التطبيق بيعلّم وقت اليوم بالأحمر ويقولك إن اليوم مش واقعي — مش بيمنعك من حاجة.<br>والمشوار بيتحسب رايح جاي، يعني ٣٠ معناها ٦٠ دقيقة على أي مهمة برّه البيت.</div>
     </div>
 
     <div class="card up d3"><div class="hd"><h2>المواقيت</h2></div>
@@ -1448,6 +1685,8 @@ function timelineView(){
   const SLOTS=Math.round((end-start)/30);
   const PER=12,COLS=Math.ceil(SLOTS/PER);
   TBSTART=start;TBSLOTS=SLOTS;TBPER=PER;TBROW=window.innerWidth<560?24:30;
+  const _w=(window.innerWidth>=820)?(Math.min(window.innerWidth,1080)-366):(Math.min(window.innerWidth,1080)-36);
+  TBCW=Math.max(58,Math.min(250,Math.floor((_w-30-6*COLS)/COLS)));
   const ROW=TBROW;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
   let cols='';
@@ -1455,7 +1694,9 @@ function timelineView(){
     const cs=c*PER,ce=Math.min(SLOTS,(c+1)*PER);
     let lab='',cells='';
     for(let idx=cs;idx<ce;idx++){const r=idx-cs,m=start+idx*30;
-      if(c===0&&m%60===0)lab+=`<span class="tbl2" style="top:${r*ROW}px">${arNum(to12(hmOf(m)))}</span>`;
+      if(c===0&&m%60===0){const hh=Math.floor(m/60)%24,h12=hh%12===0?12:hh%12;
+        const sfx=(idx===cs||h12===12)?(hh<12?'ص':'م'):'';
+        lab+=`<span class="tbl2${r===0?' f':''}" style="top:${r*ROW}px">${arNum(h12)}${sfx?'<i>'+sfx+'</i>':''}</span>`;}
       cells+=`<i class="tbc2${m%60===0?' h':''}${Math.floor(m/60)%2===0?' o':''}" data-slot="${idx}" style="top:${r*ROW}px;height:${ROW}px"></i>`;}
     let blocks='';
     timed.forEach(x=>{
@@ -1463,16 +1704,16 @@ function timelineView(){
       const a=Math.max(sIdx,cs),b=Math.min(eIdx,ce);if(b<=a)return;
       const st=starsOf(x.t),done=(x.t.status||0)===3;
       const first=a===sIdx,last=b===eIdx;
-      const tall=(b-a)>=4;
-      blocks+=`<div class="tbb2 s${st}${done?' done':''}${first?'':' cont-t'}${last?'':' cont-b'}" data-act="tbedit" data-id="${x.t.id}" style="top:${(a-cs)*ROW}px;height:${(b-a)*ROW-2}px">
+      const tall=(b-a)>=4,selb=SEL===x.t.id;
+      blocks+=`<div class="tbb2 s${st}${done?' done':''}${first?'':' cont-t'}${last?'':' cont-b'}${selb?' sel':''}" data-act="tbedit" data-id="${x.t.id}" style="top:${(a-cs)*ROW}px;height:${(b-a)*ROW-2}px">
         ${first?'<i class="tbh2 hs" data-h="s"></i>':''}${last?'<i class="tbh2 he" data-h="e"></i>':''}
-        ${first?`<b>${esc(x.t.title)}</b>`:''}${(first&&tall)?`<span>${to12(x.t.at)} · ${arNum(x.dur)}د</span>`:''}</div>`;});
-    const rng=arNum(to12(hmOf(start+cs*30)));
+        <b${first?'':' class="ct"'}>${esc(x.t.title)}</b>${(first&&tall)?`<span>${to12(x.t.at)} · ${arNum(x.dur)}د</span>`:''}
+        ${selb&&first?`<div class="tbctl"><button data-act="tbdone" data-id="${x.t.id}">خلصت</button><button data-act="tbclose">×</button></div>`:''}</div>`;});
     const nowIn=(nm>=start&&nm<=end)?Math.floor((nm-start)/30):-1;
     const nowHere=(nowIn>=cs&&nowIn<ce)?`<div class="tbnow2" style="top:${(nowIn-cs)*ROW}px"><i></i></div>`:'';
-    cols+=`<div class="tbcol"><div class="tbch">${rng}</div>
+    cols+=`<div class="tbcol" style="width:${TBCW+(c===0?30:0)}px">
       <div class="tbrow2">${c===0?`<div class="tblabw">${lab}</div>`:''}
-        <div class="tbcol2" data-col="${c}" style="height:${(ce-cs)*ROW}px">${cells}${blocks}${nowHere}</div></div></div>`;}
+        <div class="tbcol2" data-col="${c}" style="height:${(ce-cs)*ROW}px;width:${TBCW}px">${cells}${blocks}${nowHere}</div></div></div>`;}
   const unplaced=(d.tasks||[]).filter(t=>!t.at).map((t,i)=>({t:t,i:i})).sort((a,b)=>starsOf(b.t)-starsOf(a.t));
   const side=unplaced.length?unplaced.map(o=>{const t=o.t,st=starsOf(t);
     return `<div class="ditem s${st}" data-act="tbs" data-id="${t.id}"><span class="ds">${'★'.repeat(st)}</span><b>${esc(t.title)}</b><i>${arNum(estMins(t)||60)}د</i></div>`;}).join('')
@@ -1582,9 +1823,9 @@ document.addEventListener('click',e=>{
     if(i>-1){EDIT={k:K(),i:i};paint();}return;}
   if(a==='pickstars'){const el=document.getElementById('estars');if(el)el.value=b.dataset.v;
     document.querySelectorAll('.starv').forEach(x=>x.classList.toggle('on',x===b));return;}
-  if(a==='tbs'){const dd=day(K());const i=dd.tasks.findIndex(x=>x.id===b.dataset.id);
-    if(Date.now()-JUSTDRAG<420)return;
-    if(i>-1){TBS={i:i,t:dd.tasks[i]};paint();}return;}
+  if(a==='tbs'){if(Date.now()-JUSTDRAG<420)return;
+    const dd=day(K());const i=dd.tasks.findIndex(x=>x.id===b.dataset.id);
+    if(i>-1){EDIT={k:K(),i:i};paint();}return;}
   if(a==='tbsclose'){TBS=null;paint();return;}
   if(a==='tbsetdur'){const el=document.getElementById('tbdur');if(el)el.value=b.dataset.v;return;}
   if(a==='tbsave'){
@@ -1597,8 +1838,10 @@ document.addEventListener('click',e=>{
     if(isNaN(dv)||dv<30)dv=60;if(dv>720)dv=720;
     t.at=at;t.mins=dv;TBS=null;save();paint();toast('اتحطت في '+to12(at));return;}
   if(a==='tbedit'){if(Date.now()-JUSTDRAG<420)return;
-    const dd=day(K());const i=dd.tasks.findIndex(x=>x.id===b.dataset.id);
-    if(i>-1){EDIT={k:K(),i:i};paint();}return;}
+    SEL=(SEL===b.dataset.id)?null:b.dataset.id;paint();return;}
+  if(a==='tbclose'){SEL=null;paint();return;}
+  if(a==='tbdone'){const dd=day(K());const t=(dd.tasks||[]).find(x=>x.id===b.dataset.id);
+    if(t){t.status=3;SEL=null;save();paint();toast('خلصت — تمام');}return;}
   if(a==='tbslot'){return;}
   if(a==='umove'){
     const src=day(b.dataset.k),i=+b.dataset.i,t=(src.tasks||[])[i];if(!t)return;
@@ -1633,6 +1876,7 @@ document.addEventListener('click',e=>{
   if(a==='tab'){TAB=b.dataset.t;EDIT=null;paint(false);return;}
   if(a==='cycle'){const t=d.tasks[+b.dataset.i];if(t){t.status=((t.status||0)+1)%4;save();paint();}return;}
   if(a==='big'){const t=d.tasks[+b.dataset.i];if(t){const on=!t.big;d.tasks.forEach(x=>x.big=false);t.big=on;save();paint();}return;}
+  if(a==='setfixed'){const dd=day(EDIT.k||K()),t=(dd.tasks||[])[+b.dataset.i];if(t){t.fixed=!t.fixed;save();paint();}return;}
   if(a==='trip'){const t=d.tasks[+b.dataset.i];if(t){t.out=!t.out;save();paint();}return;}
   if(a==='edit'||a==='editw'||a==='at'){
     const k=b.dataset.k||K();EDIT={k:k,i:+b.dataset.i};paint();
@@ -1829,7 +2073,8 @@ document.addEventListener('pointercancel',e=>{if(DRT){clearTimeout(DRT);DRT=null
   document.body.classList.remove('tbdrag');if(DRGHOST){DRGHOST.remove();DRGHOST=null;}});
 (function(){try{const q=new URLSearchParams(location.search);const t=q.get('theme');
   if(t==='dark'||t==='light')THEME=t;const tb=q.get('tab');
-  if(['today','timeline','week','goals','me'].indexOf(tb)>-1)TAB=tb;}catch(e){}})();
+  if(['today','timeline','week','goals','me'].indexOf(tb)>-1)TAB=tb;
+  const tl=q.get('tl');if(tl)document.body.dataset.tl=tl;}catch(e){}})();
 rollover();
 setTheme(THEME);paint();
 try{if(window.__syncBoot)window.__syncBoot();}catch(_){}
