@@ -463,15 +463,15 @@ body.tbdrag .tbb{opacity:.85}
 }
 
 /* ---------- vertical multi-column timebox ---------- */
-.tbsc2{display:flex;flex-direction:row;gap:6px;overflow-x:auto;padding:2px 0 6px;overscroll-behavior-x:contain}
+.tbsc2{display:flex;flex-direction:row;gap:4px;overflow-x:auto;padding:2px 0 6px;overscroll-behavior-x:contain}
 .tbcol{flex:0 0 auto}
 .tbch{font-size:9px;color:var(--mut);text-align:center;padding:2px 0 4px;white-space:nowrap}
 .tbrow2{display:flex;align-items:flex-start;gap:3px}
-.tblabw{position:relative;width:38px;flex:0 0 38px}
-.tbl2{position:absolute;inset-inline-start:0;width:38px;text-align:center;font-size:9px;color:var(--mut);
+.tblabw{position:relative;width:26px;flex:0 0 26px}
+.tbl2{position:absolute;inset-inline-start:0;width:26px;text-align:center;font-size:8px;color:var(--mut);letter-spacing:-.3px;
   transform:translateY(-50%);font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbcol2{position:relative;width:78px;flex:0 0 78px;border-radius:8px;background:var(--card2);overflow:hidden}
-@media(min-width:820px){.tbcol2{width:120px}}
+.tbcol2{position:relative;width:56px;flex:0 0 56px;border-radius:8px;background:var(--card2);overflow:hidden}
+@media(min-width:820px){.tbcol2{width:104px;flex:0 0 104px}.tblabw{width:38px;flex:0 0 38px}.tbl2{width:38px;font-size:9px}}
 .tbc2{position:absolute;inset-inline:0;border-top:1px dashed var(--line);opacity:.6}
 .tbc2.h{opacity:1;border-top-style:solid}
 .tbc2.o{background:rgba(0,0,0,.022)}
@@ -480,9 +480,9 @@ body.tbdrag .tbb{opacity:.85}
 .tbb2{position:absolute;inset-inline:3px;border-radius:8px;padding:3px 6px;overflow:hidden;
   border:1px solid var(--tc);border-inline-start:4px solid var(--tc);background:var(--tcb);z-index:2;
   display:flex;flex-direction:column;gap:1px;justify-content:flex-start;touch-action:pan-y;cursor:grab}
-.tbb2 b{font-size:10.5px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;
+.tbb2 b{font-size:9.5px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;
   -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.tbb2 span{font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbb2 span{font-size:8px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tbb2.done{opacity:.45}
 .tbh2{position:absolute;left:0;right:0;height:10px;z-index:3;cursor:ns-resize}
 .tbh2.hs{top:0}.tbh2.he{bottom:0}
@@ -1443,7 +1443,7 @@ function timelineView(){
   timed.forEach(x=>{if(x.st<start)start=Math.floor(x.st/30)*30;if(x.st+x.dur>end)end=Math.ceil((x.st+x.dur)/30)*30;});
   const SLOTS=Math.round((end-start)/30);
   const PER=12,COLS=Math.ceil(SLOTS/PER);
-  TBSTART=start;TBSLOTS=SLOTS;TBPER=PER;TBROW=window.innerWidth<560?26:30;
+  TBSTART=start;TBSLOTS=SLOTS;TBPER=PER;TBROW=window.innerWidth<560?24:30;
   const ROW=TBROW;
   const now=new Date(),nm=now.getHours()*60+now.getMinutes();
   let cols='';
@@ -1451,7 +1451,7 @@ function timelineView(){
     const cs=c*PER,ce=Math.min(SLOTS,(c+1)*PER);
     let lab='',cells='';
     for(let idx=cs;idx<ce;idx++){const r=idx-cs,m=start+idx*30;
-      if(m%60===0)lab+=`<span class="tbl2" style="top:${r*ROW}px">${to12(hmOf(m))}</span>`;
+      if(m%60===0)lab+=`<span class="tbl2" style="top:${r*ROW}px">${arNum(to12(hmOf(m)))}</span>`;
       cells+=`<i class="tbc2${m%60===0?' h':''}${Math.floor(m/60)%2===0?' o':''}" data-slot="${idx}" style="top:${r*ROW}px;height:${ROW}px"></i>`;}
     let blocks='';
     timed.forEach(x=>{
