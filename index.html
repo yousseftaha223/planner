@@ -1049,8 +1049,7 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
       if (r.status === 409) {
         return r.json().then(function (j) {
           inflight = false;
-          var hasLocal = !!(dirtyAt || meta().dirty);
-          if (hasLocal && conflictRetry < 3) {
+          if (conflictRetry < 6) {
             conflictRetry++;
             setMeta({ rev: j.rev || 0 });
             dirtyAt = dirtyAt || Date.now();
@@ -1059,7 +1058,7 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
             return;
           }
           conflictRetry = 0;
-          adopt(j, 'server');
+          setStatus('error', 'تعارض متكرر');
         });
       }
       if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1098,11 +1097,13 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
       if (!j || !j.rev) { push(); return; }        // السيرفر فاضي → نرفع نسختنا
       if ((m.rev || 0) === j.rev) { if (dirtyAt || meta().dirty) { push(); } else { setStatus('synced'); } return; }
       if (j.rev > (m.rev || 0)) {
-        if (dirtyAt || meta().dirty) { push(); return; }   // عندنا تعديلات → آخر كتابة تكسب
         var local = getS();
-        var incoming = null;
-        try { incoming = typeof j.state === 'string' ? JSON.parse(j.state) : j.state; } catch (e) { incoming = null; }
-        if (weight(local) > 0 && weight(incoming) === 0) { push(); return; }  // السيرفر فاضي وده فيه بيانات
+        if ((dirtyAt || meta().dirty) || weight(local) > 0) {
+          setMeta({ rev: j.rev || 0 });
+          dirtyAt = dirtyAt || Date.now();
+          push();
+          return;
+        }
         adopt(j, 'pull');
       }
     }).catch(function (err) {
@@ -1145,7 +1146,7 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
   function boot() {
     if (!ready()) { setStatus('off'); return; }
     setStatus('idle');
-    pull(true);
+    if (weight(getS()) > 0) { push(); } else { pull(true); }
     setInterval(function () {
       if (document.visibilityState === 'visible') pull(false);
     }, 20000);
