@@ -331,6 +331,8 @@ body.boot .up{animation:up .45s cubic-bezier(.22,.7,.3,1) both}
 .note{font-size:11.5px;color:var(--mut);line-height:1.6}
 .empty{font-size:13px;color:var(--mut);padding:8px 2px;line-height:1.7}
 .task .first{color:var(--gold)}
+.task .reptag{color:var(--accent)}
+.task .pwt{color:var(--muted);font-variant-numeric:tabular-nums}
 .st b.over{color:var(--acc)}
 .wkhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .wkhead .sub{margin:0;flex:1;min-width:150px}
@@ -1920,10 +1922,13 @@ function todayView(){
           ${em?`<span>${em} د${t.out?' + مشوار '+tripMins(t)+' د':''}</span>`:''}
           ${t.min?`<span>حد أدنى ${esc(t.min)}</span>`:''}
           ${t.first?`<span class="first">ابدأ بـ ${esc(t.first)}</span>`:''}
-          ${t.moved?`<span>اتنقلت ${arNum(t.moved)}×</span>`:''}</div>
+          ${t.moved?`<span>اتنقلت ${arNum(t.moved)}×</span>`:''}
+          ${t.rep?`<span class="reptag">كل أسبوع</span>`:''}
+          ${t.pw?`<span class="pwt">كود ${esc(t.pw)}</span>`:''}</div>
         <div class="mta">
           <button class="trip ${t.out?'on':''}" data-act="trip" data-i="${i}">${t.out?'مشوار':'+ مشوار'}</button>
           <button class="trip ${t.at?'on':''}" data-act="at" data-i="${i}">${t.at?'⏱ '+to12(t.at):'⏱ وقت'}</button>
+          ${t.link?`<button class="trip on" data-act="openlink" data-i="${i}">افتح الميتنج</button>`:''}
           <button class="trip" data-act="move" data-i="${i}" aria-label="انقلها لبكرة" title="انقلها لبكرة">بكرة →</button>
         </div></div>
       <div class="acts">
@@ -2033,6 +2038,11 @@ function editSheet(){
         <div style="flex:1"><label>الحد الأدنى</label><input id="emin" value="${esc(t.min||'')}"></div>
         <div style="flex:1"><label>أصغر خطوة للبدء</label><input id="efirst" value="${esc(t.first||'')}"></div>
       </div>
+      <div class="row" style="margin-top:8px">
+        <div style="flex:1"><label>لينك الميتنج</label><input id="elink" value="${esc(t.link||'')}" placeholder="https://zoom.us/j/..."></div>
+        <div style="flex:0 0 34%"><label>الباسورد</label><input id="epw" value="${esc(t.pw||'')}" placeholder="اختياري"></div>
+      </div>
+      <div class="row" style="margin-top:6px"><button class="mini ${t.rep?'on':''}" data-act="setrep" data-i="${EDIT.i}">${t.rep?'✓ بتتكرر أسبوعيًا':'كرّرها أسبوعيًا (نفس اليوم كل أسبوع)'}</button></div>
       <div class="row" style="margin-top:8px"><button class="mini ${t.fixed?'on':''}" data-act="setfixed" data-i="${EDIT.i}">${t.fixed?'✓ ميعاد ثابت':'علّمها ميعاد ثابت'}</button>
         <span class="note" style="flex:1">الميعاد الثابت = حاجة ماينفعش تتفوّت (تسليم، جامعة، امتحان).</span></div>
       <div class="row" style="margin-top:10px">
@@ -2482,6 +2492,32 @@ document.addEventListener('click',e=>{
     const k=b.dataset.k||K();EDIT={k:k,i:+b.dataset.i};paint();
     if(a==='at')setTimeout(()=>{const el=document.getElementById('eat');if(el)el.focus();},80);
     return;}
+  if(a==='openlink'){
+    const d3=day(K()),t3=(d3.tasks||[])[+b.dataset.i];if(!t3||!t3.link)return;
+    let u=t3.link;if(!/^https?:/i.test(u))u='https://'+u;
+    try{window.open(u,'_blank','noopener');}catch(e){}
+    if(t3.pw)toast('الباسورد: '+t3.pw);else toast('اتفتح الميتنج');
+    return;}
+  if(a==='setrep'){
+    const d2=day(EDIT.k),t2=(d2.tasks||[])[EDIT.i];if(!t2)return;
+    if(!t2.rep){
+      t2.rep=true;t2.repId=t2.repId||('r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5));
+      const base=new Date(EDIT.k+'T00:00:00');
+      for(let i=1;i<=4;i++){
+        const nd=new Date(base.getTime()+i*7*86400000),nk=dkey(nd);
+        const dd=day(nk);dd.tasks=dd.tasks||[];
+        if(!dd.tasks.some(x=>x.repId===t2.repId)){
+          dd.tasks.push(Object.assign({},JSON.parse(JSON.stringify(t2)),{status:0}));
+        }
+      }
+      toast('اتكررت على ٤ أسابيع جاية');
+    } else {
+      t2.rep=false;const rid=t2.repId,tk=K();
+      if(rid){Object.keys(S.days).forEach(function(k2){if(k2>tk){const dd=S.days[k2];
+        if(dd&&dd.tasks)dd.tasks=dd.tasks.filter(x=>!(x.repId===rid&&x.status!==3));}});}
+      toast('اتشالت التكرارات الجاية');
+    }
+    stampChanges();save();paint();return;}
   if(a==='savetask'){
     const dd=day(EDIT.k),t=(dd.tasks||[])[EDIT.i];if(!t){EDIT=null;paint();return;}
     const nm=document.getElementById('et').value.trim();
@@ -2498,6 +2534,8 @@ document.addEventListener('click',e=>{
     if(atRaw.trim()&&!atv){toast('الوقت مش مفهوم — جرّب 3 أو 3.30 أو 10 م');return;}
     t.at=atv;
     t.first=document.getElementById('efirst').value.trim();
+    t.link=(document.getElementById('elink')||{}).value||'';t.link=t.link.trim();
+    t.pw=((document.getElementById('epw')||{}).value||'').trim();
     const es=document.getElementById('estars');if(es){const sv=+es.value;if(sv>=1&&sv<=4){t.stars=sv;if(sv===4)t.big=true;}}
     EDIT=null;save();paint();toast('اتحفظت');return;}
   if(a==='del'){
