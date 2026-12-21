@@ -149,6 +149,19 @@ h1 em{font-style:normal;color:var(--acc)}
 .task{display:flex;gap:12px;align-items:flex-start;padding:14px 14px;border-radius:var(--r);margin-bottom:10px;
   background:var(--card);border:1px solid var(--line);transition:.2s}
 .task.done{opacity:.55}
+/* كارت المهمة بلون النجوم */
+.task{--tc:#8A8F98;--tcb:rgba(138,143,152,.07);
+  background:linear-gradient(90deg,var(--tcb),transparent 46%),var(--card);
+  border-inline-start:4px solid var(--tc)}
+.task.s4{--tc:#2E8B52;--tcb:rgba(46,139,82,.13)}
+.task.s3{--tc:#C63B2E;--tcb:rgba(198,59,46,.12)}
+.task.s2{--tc:#C07800;--tcb:rgba(214,145,20,.15)}
+.task.s1{--tc:#2F6FC4;--tcb:rgba(47,111,196,.12)}
+[data-theme=dark] .task.s4{--tc:#4BD98A;--tcb:rgba(75,217,138,.16)}
+[data-theme=dark] .task.s3{--tc:#FF7A6B;--tcb:rgba(255,122,107,.15)}
+[data-theme=dark] .task.s2{--tc:#F5B841;--tcb:rgba(245,184,65,.15)}
+[data-theme=dark] .task.s1{--tc:#6AA8FF;--tcb:rgba(106,168,255,.15)}
+
 .ck{width:26px;height:26px;border-radius:9px;border:1.6px solid var(--line);flex:0 0 auto;cursor:pointer;
   display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;background:var(--card2);transition:.2s}
 [data-theme=dark] .ck{border-radius:50%}
@@ -1787,7 +1800,7 @@ function todayView(){
   const bl=bedLeft();
   const prs=PR.map(([key,label])=>`<div class="${np.label===label?'on':''}"><b>${label}</b>${pstr(pt[key])}</div>`).join('');
   const tasks=rows.length?rows.map(({t,i})=>{const st=t.status||0;const em=estMins(t);
-    return `<div class="task ${st===3?'done':''} ${t.big?'big':''}" data-act="edit" data-i="${i}">
+    return `<div class="task s${starsOf(t)} ${st===3?'done':''} ${t.big?'big':''}" data-act="edit" data-i="${i}">
       <div class="ck s${st}" data-act="cycle" data-i="${i}">${st===3?'✓':st===2?'◐':''}</div>
       <div class="bd"><div class="ti">${esc(t.title)}</div>
         <div class="mt"><span class="ds s${starsOf(t)}">${'★'.repeat(starsOf(t))}</span><span class="dm">${ic(t.domain,13)} ${esc(t.domain||'إدارة')}</span>
