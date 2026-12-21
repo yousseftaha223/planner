@@ -445,14 +445,14 @@ body[data-tab=timeline] .wrap{max-width:1080px}
 body.tbdrag{user-select:none;-webkit-user-select:none}
 body.tbdrag .tbb{opacity:.85}
 /* star colors */
-.tbb.s4,.ditem.s4,.uitem.s4{--tc:#3E9B5F;--tcb:rgba(62,155,95,.14)}
-.tbb.s3,.ditem.s3,.uitem.s3{--tc:#D2483B;--tcb:rgba(210,72,59,.13)}
-.tbb.s2,.ditem.s2,.uitem.s2{--tc:#3A7BD5;--tcb:rgba(58,123,213,.13)}
-.tbb.s1,.ditem.s1,.uitem.s1{--tc:#8A8F98;--tcb:rgba(138,143,152,.15)}
-[data-theme=dark] .tbb.s4,[data-theme=dark] .ditem.s4,[data-theme=dark] .uitem.s4{--tc:#4BD98A;--tcb:rgba(75,217,138,.16)}
-[data-theme=dark] .tbb.s3,[data-theme=dark] .ditem.s3,[data-theme=dark] .uitem.s3{--tc:#FF7A6B;--tcb:rgba(255,122,107,.16)}
-[data-theme=dark] .tbb.s2,[data-theme=dark] .ditem.s2,[data-theme=dark] .uitem.s2{--tc:#6AA8FF;--tcb:rgba(106,168,255,.16)}
-[data-theme=dark] .tbb.s1,[data-theme=dark] .ditem.s1,[data-theme=dark] .uitem.s1{--tc:#A7B4BE;--tcb:rgba(167,180,190,.14)}
+.tbb.s4,.ditem.s4,.uitem.s4{--tc:#2E8B52;--tcb:rgba(46,139,82,.14)}
+.tbb.s3,.ditem.s3,.uitem.s3{--tc:#C63B2E;--tcb:rgba(198,59,46,.13)}
+.tbb.s2,.ditem.s2,.uitem.s2{--tc:#C07800;--tcb:rgba(214,145,20,.16)}
+.tbb.s1,.ditem.s1,.uitem.s1{--tc:#2F6FC4;--tcb:rgba(47,111,196,.13)}
+[data-theme=dark] .tbb.s4,[data-theme=dark] .ditem.s4,[data-theme=dark] .uitem.s4{--tc:#4BD98A;--tcb:rgba(75,217,138,.17)}
+[data-theme=dark] .tbb.s3,[data-theme=dark] .ditem.s3,[data-theme=dark] .uitem.s3{--tc:#FF7A6B;--tcb:rgba(255,122,107,.17)}
+[data-theme=dark] .tbb.s2,[data-theme=dark] .ditem.s2,[data-theme=dark] .uitem.s2{--tc:#F5B841;--tcb:rgba(245,184,65,.17)}
+[data-theme=dark] .tbb.s1,[data-theme=dark] .ditem.s1,[data-theme=dark] .uitem.s1{--tc:#6AA8FF;--tcb:rgba(106,168,255,.17)}
 .mt .ds{font-size:9.5px}
 .starsel .starv{font-size:11px;letter-spacing:-1px}
 .starsel .starv.on{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -1198,7 +1198,7 @@ function editSheet(){
       <label>النجوم</label>
       <input type="hidden" id="estars" value="${starsOf(t)}">
       <div class="row starsel" style="gap:6px">${[1,2,3,4].map(v=>`<button class="mini starv ${starsOf(t)===v?'on':''}" data-act="pickstars" data-v="${v}">${'★'.repeat(v)}</button>`).join('')}</div>
-      <div class="note" style="margin-top:4px">٤ مهم وعاجل (أخضر) · ٣ عاجل مش مهم (أحمر) · ٢ مهم مش عاجل (أزرق) · ١ عادي (رمادي)</div>
+      <div class="note" style="margin-top:4px">٤ مهم وعاجل (أخضر) · ٣ عاجل مش مهم (أحمر) · ٢ مهم مش عاجل (أصفر) · ١ عادي (أزرق)</div>
       <div class="row" style="margin-top:8px">
         <div style="flex:1"><label>وقت متوقع (دقايق)</label><input id="emins" type="number" inputmode="numeric" min="0" max="1440" value="${t.mins||''}"></div>
         <div style="flex:1"><label>ساعة البلوك</label><input id="eat" class="tinput" inputmode="numeric" placeholder="3.30 أو 10 م" value="${to12(t.at)}"><span class="thint" data-for="eat"></span></div>
