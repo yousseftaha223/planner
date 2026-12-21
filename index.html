@@ -375,7 +375,311 @@ h1{line-height:1.8;padding-top:2px}
 /* smart time input */
 .tinput{font-variant-numeric:tabular-nums;letter-spacing:.3px}
 .thint{display:block;font-size:10.5px;color:var(--acc);margin-top:4px;min-height:13px}
-</style></head><body><div id="app"></div><script>/* ---------- data core (shared by all directions) ---------- */
+</style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+   التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
+   السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
+(function () {
+  'use strict';
+  var CFG_KEY = 'yt_sync_cfg';
+  var META_KEY = 'yt_sync_meta';
+  var DEFAULT_URL = ''; // يتحدّد وقت النشر
+  var DEBOUNCE = 1000;          // نستنى ثانية بعد آخر تعديل قبل الدفع
+  var MIN_PULL = 5000;          // مش بنسحب من السيرفر أكتر من كل ٥ ثواني
+  var RETRY = [5000, 15000, 60000, 300000];
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function cfg() { try { return JSON.parse(lsGet(CFG_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function setCfg(c) { lsSet(CFG_KEY, JSON.stringify(c)); }
+  function meta() { try { return JSON.parse(lsGet(META_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function setMeta(m) { lsSet(META_KEY, JSON.stringify(m)); }
+  function patchMeta(o) { var m = meta(); for (var k in o) m[k] = o[k]; setMeta(m); }
+
+  function weight(o) {
+    if (!o || !o.days) return 0;
+    var n = 0;
+    for (var k in o.days) { var t = o.days[k] && o.days[k].tasks; if (Array.isArray(t)) n += t.length; }
+    return n;
+  }
+
+  function getS() { try { if (typeof S !== 'undefined') return S; } catch (e) {} return null; }
+  function callSave() { try { if (typeof save === 'function') save(); } catch (e) {} }
+  function callPaint() { try { if (typeof paint === 'function') paint(); } catch (e) {} }
+  function callToast(m) { try { if (typeof toast === 'function') toast(m); } catch (e) {} }
+  function callBackup(l) { try { if (typeof backup === 'function') backup(l); } catch (e) {} }
+
+  var st = { status: 'off', note: '' };   // off | idle | pending | syncing | synced | offline | error | conflict
+  var timer = null, inflight = false, retryIdx = 0, lastPull = 0, applying = false;
+  var dirtyAt = 0;
+
+  function ready() { var c = cfg(); return !!(c.url && c.code); }
+  function baseUrl() { return String(cfg().url || '').replace(/\/+$/, ''); }
+
+  function setStatus(s, note) {
+    st.status = s; st.note = note || '';
+    render();
+  }
+
+  var LABEL = {
+    off: 'مش مربوطة',
+    idle: 'جاهزة',
+    pending: 'بيحفظ…',
+    syncing: 'بيزامن…',
+    synced: 'متزامن',
+    offline: 'أوفلاين — هيحفظ لما النت يرجع',
+    error: 'في مشكلة في الاتصال',
+    conflict: 'اتحدّث من جهاز تاني'
+  };
+  var DOT = {
+    off: 'var(--muted,#8a8072)',
+    idle: 'var(--muted,#8a8072)',
+    pending: '#d99a2b',
+    syncing: '#d99a2b',
+    synced: '#2f9e6f',
+    offline: '#c25b4a',
+    error: '#c25b4a',
+    conflict: '#d99a2b'
+  };
+
+  function when() {
+    var m = meta();
+    if (!m.last_sync) return '';
+    try { return new Date(m.last_sync).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' }); }
+    catch (e) { return ''; }
+  }
+
+  function render() {
+    var el = document.getElementById('syncstat');
+    if (el) el.innerHTML = statusHtml();
+    var dot = document.getElementById('syncdot');
+    if (dot) dot.style.background = DOT[st.status] || DOT.off;
+  }
+
+  function statusHtml() {
+    var t = LABEL[st.status] || st.status;
+    var w = when();
+    var extra = st.note ? ' — ' + esc2(st.note) : '';
+    return '<b>' + esc2(t) + '</b>' + extra + (w && st.status !== 'off' ? '<span style="opacity:.6"> · آخر مزامنة ' + esc2(w) + '</span>' : '');
+  }
+
+  function esc2(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- كارت في تبويب «أنا» ---------- */
+  function card() {
+    var c = cfg();
+    var on = ready();
+    return '<div class="card up d5"><div class="hd"><h2>المزامنة ' +
+      '<span id="syncdot" style="width:9px;height:9px;border-radius:50%;display:inline-block;vertical-align:middle;background:' + (DOT[st.status] || DOT.off) + '"></span></h2></div>' +
+      '<div class="note" id="syncstat">' + statusHtml() + '</div>' +
+      '<div class="note" style="margin-top:6px;opacity:.75">بياناتك بتتحفظ على جهازك الأول، وبعدين بتترفع نسخة للسحابة عشان تفتح من الموبايل واللاب.</div>' +
+      '<div class="row" style="margin-top:10px;flex-wrap:wrap">' +
+      (on
+        ? '<button class="mini" data-act="syncnow">زامن دلوقتي</button><button class="mini" data-act="syncsetup">غيّر الكود</button><button class="mini" data-act="syncoff">فصل</button>'
+        : '<button class="mini" data-act="syncsetup">ربط المزامنة</button>') +
+      '</div></div>';
+  }
+
+  /* ---------- شيت الربط ---------- */
+  function sheetHtml() {
+    var c = cfg();
+    return '<div class="sheet" id="syncsheet" data-syncbg="1"><div class="sheetin">' +
+      '<div class="hd"><h2>ربط المزامنة</h2><button class="mini" data-syncact="close">✕</button></div>' +
+      '<label>كود المزامنة</label>' +
+      '<input id="synccode" value="' + esc2(c.code || '') + '" placeholder="الصق الكود الطويل هنا" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+      '<label style="margin-top:10px">عنوان السيرفر</label>' +
+      '<input id="syncurl" value="' + esc2(c.url || DEFAULT_URL) + '" autocomplete="off" spellcheck="false" dir="ltr">' +
+      '<div class="note" style="margin-top:8px">الكود بيتخزن على الجهاز ده بس، ومش بيتبعت لأي حد تاني.</div>' +
+      '<div class="row" style="margin-top:12px"><button class="btn" data-syncact="save">ربط</button></div>' +
+      '</div></div>';
+  }
+
+  function openSheet() {
+    if (document.getElementById('syncsheet')) return;
+    var d = document.createElement('div');
+    d.innerHTML = sheetHtml();
+    document.body.appendChild(d.firstChild);
+  }
+  function closeSheet() {
+    var s = document.getElementById('syncsheet');
+    if (s) s.remove();
+  }
+
+  document.addEventListener('click', function (e) {
+    var bg = e.target.closest && e.target.closest('[data-syncbg]');
+    if (bg && e.target === bg) { closeSheet(); return; }
+    var b = e.target.closest && e.target.closest('[data-syncact],[data-act]');
+    if (!b) return;
+    var act = b.dataset.syncact || b.dataset.act;
+    if (act === 'syncsetup') { openSheet(); return; }
+    if (act === 'close') { closeSheet(); return; }
+    if (act === 'save') {
+      var code = (document.getElementById('synccode').value || '').trim();
+      var url = (document.getElementById('syncurl').value || '').trim() || DEFAULT_URL;
+      if (!code) { callToast('الصق الكود الأول'); return; }
+      if (!/^https?:\/\//.test(url)) { callToast('العنوان لازم يبدأ بـ https://'); return; }
+      setCfg({ url: url, code: code });
+      setMeta({ rev: 0, dirty: false, last_sync: 0 });
+      dirtyAt = 0;
+      closeSheet();
+      callToast('اتربطت — بزامن دلوقتي');
+      setStatus('syncing');
+      pull(true);
+      return;
+    }
+    if (act === 'syncoff') {
+      if (!confirm('هتفصل المزامنة من الجهاز ده. البيانات على الجهاز هتفضل زي ما هي. تكمل؟')) return;
+      setCfg({});
+      setMeta({});
+      setStatus('off');
+      callToast('اتفصلت');
+      callPaint();
+      return;
+    }
+    if (act === 'syncnow') { callToast('بزامن…'); pull(true); return; }
+  });
+
+  /* ---------- الدفع ---------- */
+  function schedulePush() {
+    clearTimeout(timer);
+    timer = setTimeout(function () { push(); }, DEBOUNCE);
+  }
+
+  function touch() {
+    if (applying) return;
+    if (!ready()) return;
+    dirtyAt = Date.now();
+    patchMeta({ dirty: true });
+    setStatus('pending');
+    schedulePush();
+  }
+
+  function backoff() {
+    var ms = RETRY[Math.min(retryIdx, RETRY.length - 1)];
+    retryIdx++;
+    clearTimeout(timer);
+    timer = setTimeout(function () { push(); }, ms);
+  }
+
+  function push() {
+    if (!ready()) return;
+    if (inflight) { schedulePush(); return; }
+    var s = getS();
+    if (!s) return;
+    var m = meta();
+    var pushedAt = dirtyAt || Date.now();
+    var body = { state: JSON.stringify(s), base_rev: m.rev || 0, edited_at: pushedAt };
+    inflight = true;
+    setStatus('syncing');
+    fetch(baseUrl() + '/state', {
+      method: 'PUT',
+      headers: { 'Authorization': 'Bearer ' + cfg().code, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store'
+    }).then(function (r) {
+      if (r.status === 401) { throw { fatal: 'الكود مش مقبول' }; }
+      if (r.status === 409) {
+        return r.json().then(function (j) { inflight = false; adopt(j, 'server'); });
+      }
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json().then(function (j) {
+        inflight = false;
+        retryIdx = 0;
+        var keepDirty = dirtyAt > pushedAt;   // اتعدّل تاني وهو بيرفع
+        setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: keepDirty, last_sync: Date.now() });
+        if (!keepDirty) { dirtyAt = 0; setStatus('synced'); }
+        else { setStatus('pending'); schedulePush(); }
+      });
+    }).catch(function (err) {
+      inflight = false;
+      if (err && err.fatal) { setStatus('error', err.fatal); return; }
+      setStatus(navigator.onLine === false ? 'offline' : 'error');
+      backoff();
+    });
+  }
+
+  /* ---------- السحب ---------- */
+  function pull(force) {
+    if (!ready()) return;
+    if (!force && Date.now() - lastPull < MIN_PULL) return;
+    lastPull = Date.now();
+    var m = meta();
+    fetch(baseUrl() + '/state', {
+      headers: { 'Authorization': 'Bearer ' + cfg().code },
+      cache: 'no-store'
+    }).then(function (r) {
+      if (r.status === 401) throw { fatal: 'الكود مش مقبول' };
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) {
+      retryIdx = 0;
+      if (!j || !j.rev) { push(); return; }        // السيرفر فاضي → نرفع نسختنا
+      if ((m.rev || 0) === j.rev) { setStatus('synced'); return; }
+      if (j.rev > (m.rev || 0)) {
+        if (dirtyAt || meta().dirty) { push(); return; }   // عندنا تعديلات → آخر كتابة تكسب
+        var local = getS();
+        var incoming = null;
+        try { incoming = typeof j.state === 'string' ? JSON.parse(j.state) : j.state; } catch (e) { incoming = null; }
+        if (weight(local) > 0 && weight(incoming) === 0) { push(); return; }  // السيرفر فاضي وده فيه بيانات
+        adopt(j, 'pull');
+      }
+    }).catch(function (err) {
+      if (err && err.fatal) { setStatus('error', err.fatal); return; }
+      setStatus(navigator.onLine === false ? 'offline' : 'error');
+    });
+  }
+
+  /* ---------- تبنّي نسخة السيرفر ---------- */
+  function adopt(j, why) {
+    var incoming = null;
+    try { incoming = typeof j.state === 'string' ? JSON.parse(j.state) : j.state; } catch (e) { incoming = null; }
+    if (!incoming || typeof incoming !== 'object' || !incoming.days) { setStatus('error', 'نسخة السيرفر مش سليمة'); return; }
+    var localJson = '';
+    try { localJson = JSON.stringify(getS() || {}); } catch (e) { localJson = ''; }
+    var incomingJson = '';
+    try { incomingJson = JSON.stringify(incoming); } catch (e) { incomingJson = ''; }
+    if (localJson && localJson !== incomingJson) callBackup('قبل ما تتزامن نسخة الجهاز التاني');
+    applying = true;
+    var cur = getS();
+    if (cur) {
+      Object.keys(cur).forEach(function (k) { delete cur[k]; });
+      Object.assign(cur, incoming);
+      callSave();
+    }
+    applying = false;
+    dirtyAt = 0;
+    setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: false, last_sync: Date.now() });
+    setStatus('synced');
+    callPaint();
+    callToast(why === 'server' ? 'النسخة الأحدث من الجهاز التاني اتحمّلت' : 'اتزامنت من السحابة');
+  }
+
+  /* ---------- التشغيل ---------- */
+  function boot() {
+    if (!ready()) { setStatus('off'); return; }
+    setStatus('idle');
+    pull(true);
+    setInterval(function () {
+      if (document.visibilityState === 'visible') pull(false);
+    }, 20000);
+    window.addEventListener('focus', function () { pull(false); });
+    window.addEventListener('online', function () { setStatus('idle'); push(); });
+    window.addEventListener('offline', function () { setStatus('offline'); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { pull(false); if (dirtyAt) push(); }
+    });
+  }
+
+  window.__syncTouch = touch;
+  window.__syncBoot = boot;
+  window.__syncCard = card;
+  window.__syncPull = function () { pull(true); };
+  window.__syncStatus = function () { return { status: st.status, note: st.note, rev: meta().rev || 0 }; };
+})();
+</script><script>/* ---------- data core (shared by all directions) ---------- */
 const KEY='yt_dir_v1';
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -398,7 +702,7 @@ function blank(){return{v:1,name:'يوسف',city:{lat:30.871744,lon:30.826868,la
   show:{supp:true,habits:true,sleep:true,dump:true},fs:'n',sort:'add',weekStart:1,method:'5',reminder:'11:30',reminderSeen:''};}
 function load(){try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.v===1)return Object.assign(blank(),r);}catch(e){}return blank();}
 const S=load();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}try{if(window.__syncTouch)window.__syncTouch();}catch(_){}};
 (function fixHabits(){if(!Array.isArray(S.habits))return;
   const h=S.habits.find(x=>x.id==='h0');
   if(h&&/الصلوات/.test(h.label||'')){h.label='صلاة';h.anchor='في وقتها';save();}})();
@@ -917,6 +1221,7 @@ function meView(){
       <div class="row" style="margin-top:12px"><button class="mini danger" data-act="reset">ابدأ من جديد</button></div>
       <div class="note" style="margin-top:8px">أيام مسجلة: ${arNum(Object.keys(S.days).length)} · عادات: ${arNum(habitsList().length)} · مجالات: ${arNum(DOMAINS.length)}</div>
     </div>
+    ${(window.__syncCard?window.__syncCard():'')}
     </div>
   </div>${navBar()}`;
 }
@@ -1146,6 +1451,7 @@ document.addEventListener('change',e=>{
   if(['today','week','goals','me'].indexOf(tb)>-1)TAB=tb;}catch(e){}})();
 rollover();
 setTheme(THEME);paint();
+try{if(window.__syncBoot)window.__syncBoot();}catch(_){}
 function checkReminder(){
   try{
     const now=new Date(),cur=pad(now.getHours())+':'+pad(now.getMinutes());
