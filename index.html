@@ -1169,9 +1169,9 @@ function meView(){
     <div class="card up d2"><div class="hd"><h2>بياناتك</h2></div>
       <label>الاسم</label><input id="sname" value="${esc(S.name)}">
       <label>المكان (لمواقيت الصلاة)</label>
-      <div class="searchbox"><input id="splace" placeholder="اكتب المدينة أو القرية…" autocomplete="off">
+      <div class="searchbox"><input id="splace" value="${esc(GQ||'')}" placeholder="اكتب المدينة أو القرية…" autocomplete="off">
         <button class="mini" data-act="geosearch">دوّر</button></div>
-      <div id="presults" class="results"></div>
+      <div id="presults" class="results">${resultsHtml()}</div>
       <div class="place-now">المكان الحالي: <b>${esc(S.city.label)}</b></div>
       <div class="ptimes">${times}</div>
       <div class="note" style="margin-top:6px">بيانات المكان من OpenStreetMap.</div>
@@ -1225,21 +1225,27 @@ function meView(){
     </div>
   </div>${navBar()}`;
 }
-let GRES=[],GEOT=null;
+let GRES=[],GQ='',GST='',GEOT=null;
+function resultsHtml(){
+  if(GST==='loading')return '<div class="note">بيدوّر…</div>';
+  if(GST==='error')return '<div class="note">مفيش نت — المكان المحفوظ زي ما هو.</div>';
+  if(GST==='none')return '<div class="note">مفيش نتايج — جرّب اسم تاني.</div>';
+  return GRES.map((x,i)=>{
+    const parts=(x.display_name||'').split(',');
+    const nm=parts.slice(0,2).join('، ').trim();
+    return `<button class="res" data-act="pickplace" data-i="${i}"><span>${esc(nm)}</span><i>${esc(x.type||'')}</i></button>`;}).join('');
+}
+function paintResults(){
+  const bx=document.getElementById('presults');
+  if(bx)bx.innerHTML=resultsHtml();
+}
 function geoSearch(q){
-  const box=document.getElementById('presults');
-  if(box)box.innerHTML='<div class="note">بيدوّر…</div>';
+  GQ=q;GST='loading';paintResults();
   fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=ar&q='+encodeURIComponent(q))
     .then(r=>r.json()).then(list=>{
       GRES=Array.isArray(list)?list:[];
-      const bx=document.getElementById('presults');if(!bx)return;
-      bx.innerHTML=GRES.length?GRES.map((x,i)=>{
-        const parts=(x.display_name||'').split(',');
-        const nm=parts.slice(0,2).join('، ').trim();
-        return `<button class="res" data-act="pickplace" data-i="${i}"><span>${esc(nm)}</span><i>${esc(x.type||'')}</i></button>`;}).join('')
-        :'<div class="note">مفيش نتايج — جرّب اسم تاني.</div>';
-    }).catch(()=>{const bx=document.getElementById('presults');
-      if(bx)bx.innerHTML='<div class="note">مفيش نت — المكان المحفوظ زي ما هو.</div>';});
+      GST=GRES.length?'':'none';paintResults();
+    }).catch(()=>{GST='error';paintResults();});
 }
 /* ---------- router + events ---------- */
 function paint(keepScroll){
@@ -1288,7 +1294,7 @@ document.addEventListener('click',e=>{
   if(a==='pickplace'){const g=GRES[+b.dataset.i];if(!g)return;
     const parts=(g.display_name||'').split(',');
     const nm=(parts[0]||'').trim()+' — '+(parts[1]||'').trim();
-    S.city={label:nm,lat:+g.lat,lon:+g.lon};GRES=[];save();paint();
+    S.city={label:nm,lat:+g.lat,lon:+g.lon};GRES=[];GQ='';GST='';save();paint();
     toast('المكان اتغير والمواقيت اتحدثت');return;}
   if(a==='sheetbg'){if(e.target===b){EDIT=null;paint();}return;}
   if(a==='closedit'){EDIT=null;paint();return;}
@@ -1419,7 +1425,7 @@ document.addEventListener('input',e=>{
     const pv=parseTime(t.value);
     if(hint)hint.textContent=t.value.trim()?(pv?'= '+to12(pv)+' ✓':'مش مفهوم'):'';
     return;}
-  if(t.id==='splace'){clearTimeout(GEOT);const q=t.value.trim();
+  if(t.id==='splace'){GQ=t.value;clearTimeout(GEOT);const q=t.value.trim();
     if(q.length>=3)GEOT=setTimeout(()=>geoSearch(q),700);
     return;}
   if(t.dataset&&t.dataset.act==='wheel'){
@@ -1460,5 +1466,5 @@ function checkReminder(){
       setTimeout(()=>toast('تذكير اليوم: راجع مهامك وحدد بكرة'),1200);}
   }catch(e){}
 }
-setInterval(checkReminder,60000);setTimeout(checkReminder,2500);
+setInterval(checkReminder,60000);setTimeout(checkReminder,9000);
 </script></body></html>
