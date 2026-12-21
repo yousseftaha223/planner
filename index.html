@@ -1088,17 +1088,22 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
     if (localJson && localJson !== incomingJson) callBackup('قبل ما تتزامن نسخة الجهاز التاني');
     applying = true;
     var cur = getS();
+    var purged = false;
     if (cur) {
+      var localDel = cur.del || {};
       Object.keys(cur).forEach(function (k) { delete cur[k]; });
       Object.assign(cur, incoming);
+      cur.del = Object.assign({}, incoming.del || {}, localDel);
+      try { if (typeof purgeDead === 'function') purged = purgeDead(); } catch (e) {}
       callSave();
     }
     applying = false;
     dirtyAt = 0;
-    setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: false, last_sync: Date.now() });
-    setStatus('synced');
+    setMeta({ rev: j.rev, updated_at: j.updated_at, dirty: purged, last_sync: Date.now() });
+    setStatus(purged ? 'pending' : 'synced');
     callPaint();
     callToast(why === 'server' ? 'النسخة الأحدث من الجهاز التاني اتحمّلت' : 'اتزامنت من السحابة');
+    if (purged) { dirtyAt = Date.now(); schedulePush(); }
   }
 
   /* ---------- التشغيل ---------- */
@@ -1162,6 +1167,7 @@ function applySnap(js,msg){
   try{const o=JSON.parse(js);if(!o)return;
     Object.keys(S).forEach(k=>{delete S[k];});Object.assign(S,o);
     try{SEL=null;EDIT=null;TBS=null;ADDOPEN=false;}catch(e){}
+    try{writeDelKey(S.del||{});}catch(e){}
     HIST.skip=true;save();HIST.skip=false;HIST.last=snapOf();
     paint();try{toast(msg);}catch(e){}
   }catch(e){}
@@ -1183,6 +1189,23 @@ function updHistUI(){
   if(u)u.disabled=!HIST.u.length;
   if(r)r.disabled=!HIST.r.length;
 }
+/* ---- tombstones: الحذف ميرجعش ---- */
+const DELKEY='yt_del_v1';
+function readDelKey(){try{return JSON.parse(localStorage.getItem(DELKEY)||'{}')||{};}catch(e){return {};}}
+function writeDelKey(m){try{localStorage.setItem(DELKEY,JSON.stringify(m||{}));}catch(e){}}
+function tombMerge(a,b){const o={};[a||{},b||{}].forEach(m=>{Object.keys(m).forEach(k=>{o[k]=Math.max(o[k]||0,+m[k]||0);});});return o;}
+function tomb(id){if(!id)return;S.del=tombMerge(S.del,{});S.del[id]=Date.now();
+  const ks=Object.keys(S.del);if(ks.length>500){ks.sort((x,y)=>S.del[x]-S.del[y]).slice(0,ks.length-500).forEach(k=>delete S.del[k]);}
+  writeDelKey(tombMerge(readDelKey(),S.del));}
+function purgeDead(){
+  const dm=tombMerge(readDelKey(),S.del||{});S.del=dm;
+  const ids=Object.keys(dm);if(!ids.length)return false;
+  let ch=false;
+  Object.keys(S.days||{}).forEach(k=>{const d=S.days[k];if(!d||!Array.isArray(d.tasks))return;
+    const before=d.tasks.length;d.tasks=d.tasks.filter(t=>!t.id||!dm[t.id]);if(d.tasks.length!==before)ch=true;});
+  return ch;
+}
+(function bootTombs(){try{S.del=tombMerge(readDelKey(),S.del||{});if(purgeDead())save();}catch(e){}})();
 (function fixHabits(){if(!Array.isArray(S.habits))return;
   const h=S.habits.find(x=>x.id==='h0');
   if(h&&/الصلوات/.test(h.label||'')){h.label='صلاة';h.anchor='في وقتها';save();}})();
@@ -2097,7 +2120,8 @@ function mergeImport(o){
   });
   if(o.types)S.types=Object.assign({},o.types,S.types);
   if(o.wheel)S.wheel=Object.assign({},o.wheel,S.wheel);
-  save();return tasks;
+  try{purgeDead();}catch(e){}
+    save();return tasks;
 }
 document.addEventListener('click',e=>{
   if(SEL&&!e.target.closest('.tblk')){SEL=null;paint();}
@@ -2204,11 +2228,11 @@ document.addEventListener('click',e=>{
   if(a==='del'){
     const t=d.tasks[+b.dataset.i];if(!t)return;
     if(!confirm('متأكد إنك عايز تمسح «'+t.title+'»؟'))return;
-    UNDO={k:K(),i:+b.dataset.i,task:t};d.tasks.splice(+b.dataset.i,1);save();paint();toast('اتشالت',true);return;}
+    UNDO={k:K(),i:+b.dataset.i,task:t};tomb(t.id);d.tasks.splice(+b.dataset.i,1);save();paint();toast('اتشالت',true);return;}
   if(a==='delw'){
     const kk=b.dataset.k,dd=day(kk),t=(dd.tasks||[])[+b.dataset.i];if(!t)return;
     if(!confirm('متأكد إنك عايز تمسح «'+t.title+'» من '+arDate(parseKey(kk))+'؟'))return;
-    UNDO={k:kk,i:+b.dataset.i,task:t};dd.tasks.splice(+b.dataset.i,1);save();paint();toast('اتشالت',true);return;}
+    UNDO={k:kk,i:+b.dataset.i,task:t};tomb(t.id);dd.tasks.splice(+b.dataset.i,1);save();paint();toast('اتشالت',true);return;}
 
   if(a==='move'){const i=+b.dataset.i,t=d.tasks[i];if(!t)return;
     const tk=dkey(addDays(today(),1)),td=day(tk);
