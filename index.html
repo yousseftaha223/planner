@@ -150,6 +150,14 @@ h1 em{font-style:normal;color:var(--acc)}
   background:var(--card);border:1px solid var(--line);transition:.2s}
 .task.done{opacity:.55}
 
+
+/* تنبيهات نوع اليوم */
+.dwarn{background:rgba(217,146,0,.10);border:1px solid rgba(217,146,0,.45);border-radius:14px;padding:10px 12px;margin-bottom:11px}
+[data-theme=dark] .dwarn{background:rgba(255,198,61,.10);border-color:rgba(255,198,61,.42)}
+.dwrow{display:flex;gap:8px;align-items:flex-start;font-size:11.5px;line-height:1.6;color:var(--ink)}
+.dwrow+.dwrow{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(217,146,0,.35)}
+.dwrow svg{width:15px;height:15px;flex:0 0 15px;margin-top:2px;stroke:#B57B00;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+[data-theme=dark] .dwrow svg{stroke:#FFC63D}
 /* شيب تصنيف النجوم */
 .srow{display:flex;gap:5px;flex-wrap:wrap;margin:3px 0 2px}
 .sstar{display:inline-block;font-size:9.5px;font-weight:700;line-height:1.5;padding:1px 8px;border-radius:999px;
@@ -1229,8 +1237,8 @@ function migrateDomains(){let ch=false;
 const FKEYS=['مذاكرة','جامعة','موجة','أوردرات','سناكس','تعافي','جيم','إدارة'];
 const SUP=[{id:'creatine',label:'كرياتين',note:'كل يوم'},{id:'iron',label:'حديد',note:'يوم ويوم'},
   {id:'omega',label:'أوميجا ٣ + فيتامين د',note:'أيام مفيش حديد'},{id:'mag',label:'ماغنيسيوم + مالتي ريلاكس',note:'بعد التمرين، قبل النوم'}];
-const TYPES=['جامعة','تصوير','منتج'];
-const FORBID={'جامعة':'ممنوع بلوكات مذاكرة طويلة — اليوم متقطّع','تصوير':'ممنوع مذاكرة عميقة','منتج':'ممنوع المشاوير والميتنجات — يوم إنتاج'};
+const TYPES=['جامعة','مشاوير','منتج'];
+const FORBID={'جامعة':'ممنوع بلوكات مذاكرة طويلة — اليوم متقطّع','مشاوير':'ممنوع تصوير وممنوع مهام كبيرة غير المذاكرة','منتج':'معظم اليوم على المكتب في البيت — تجنّب الخروج'};
 
 function blank(){return{v:1,name:'يوسف',city:{lat:30.871744,lon:30.826868,label:'قليب ابيار، كفر الزيات'},
   wake:'11:30',bed:'03:00',dayCap:300,tripMin:30,moveGoal:210,days:{},types:{},wheel:{},filter:'',filterDay:'',
@@ -1291,7 +1299,7 @@ function purgeDead(){
     const before=d.tasks.length;d.tasks=d.tasks.filter(t=>!t.id||!dm[t.id]);if(d.tasks.length!==before)ch=true;});
   return ch;
 }
-(function bootTombs(){try{S.del=tombMerge(readDelKey(),S.del||{});if(purgeDead()||pruneEmptyDays()||migrateDomains())save();}catch(e){}})();
+(function bootTombs(){try{S.del=tombMerge(readDelKey(),S.del||{});if(purgeDead()||pruneEmptyDays()||migrateDomains()||migrateTypes())save();}catch(e){}})();
 (function fixHabits(){if(!Array.isArray(S.habits))return;
   const h=S.habits.find(x=>x.id==='h0');
   if(h&&/الصلوات/.test(h.label||'')){h.label='صلاة';h.anchor='في وقتها';save();}})();
@@ -1310,7 +1318,29 @@ function pruneEmptyDays(){let ch=false;
     if(!has){delete S.days[k];ch=true;}});
   return ch;}
 function day(k){k=k||K();if(!S.days[k])S.days[k]=emptyDay();return S.days[k];}
-function typeOf(k){const v=S.types[k];if(v&&FORBID[v])return v;return parseKey(k).getDay()===3?'تصوير':'منتج';}
+function typeOf(k){let v=S.types[k];if(v==='تصوير')v='مشاوير';if(v&&FORBID[v])return v;return parseKey(k).getDay()===3?'مشاوير':'منتج';}
+function migrateTypes(){let ch=false;
+  Object.keys(S.types||{}).forEach(k=>{if(S.types[k]==='تصوير'){S.types[k]='مشاوير';ch=true;}});
+  return ch;}
+function dayWarns(d){
+  const out=[],ty=typeOf(K()),tasks=(d&&d.tasks)||[];
+  const isMeet=t=>/ميتنج/.test(t.domain||'');
+  const isStudy=t=>/مذاكرة|جامعة/.test(t.domain||'');
+  if(ty==='منتج'){
+    const bad=tasks.filter(t=>t.out||isMeet(t));
+    if(bad.length)out.push('يوم منتج: المفروض معظم اليوم على المكتب — عندك '+bad.map(t=>'«'+t.title+'»').join('، '));
+  }
+  if(ty==='مشاوير'){
+    const bad=tasks.filter(t=>/تصوير/.test(t.domain||'')||(t.big&&!isStudy(t)));
+    if(bad.length)out.push('يوم مشاوير: ممنوع تصوير وممنوع مهام كبيرة غير المذاكرة — شيل '+bad.map(t=>'«'+t.title+'»').join('، '));
+  }
+  if(ty==='جامعة'){
+    const bad=tasks.filter(t=>isStudy(t)&&totalMins(t)>=120);
+    if(bad.length)out.push('يوم جامعة: بلوك مذاكرة طويل ('+bad.map(t=>'«'+t.title+'»').join('، ')+') — اليوم متقطّع، قسّمه');
+  }
+  if(!tasks.some(isStudy))out.push('مذاكرة النهاردة ناقصة — حتى لو سماع للفيديو بس، لازم تلمس المادة');
+  return out;
+}
 const dayNum=k=>parseInt(String(k).slice(-2),10);
 function supDue(id,k){const n=dayNum(k);if(id==='iron')return n%2===0;if(id==='omega')return n%2===1;return true;}
 const ARN='٠١٢٣٤٥٦٧٨٩';
@@ -1862,6 +1892,7 @@ function todayView(){
       </div>
       <div class="hrows">${stripHtml(d)}</div>
     </div>
+    ${(function(){const w=dayWarns(d);return w.length?`<div class="dwarn up d2">${w.map(x=>`<div class="dwrow"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>${esc(x)}</span></div>`).join('')}</div>`:'';})()}
     ${filterDrop()}
     <div class="sect up d3"><div class="hd"><h2>مهام النهاردة</h2><span>${arNum(doneN)}/${arNum(rows.length)}</span></div>
       <div class="loadbar ${over?'over':''}"><span>${L.big.length?'★ '+esc(L.big[0].title):'دوس ★ على المهمة الكبيرة'}</span>
