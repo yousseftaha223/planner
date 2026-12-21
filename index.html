@@ -465,7 +465,7 @@ body.tbdrag .tbb{opacity:.85}
 /* ---------- vertical multi-column timebox ---------- */
 .tbsc2{display:flex;flex-direction:row;gap:4px;overflow-x:auto;padding:2px 0 6px;overscroll-behavior-x:contain}
 .tbcol{flex:0 0 auto}
-.tbch{font-size:9px;color:var(--mut);text-align:center;padding:2px 0 4px;white-space:nowrap}
+.tbch{font-size:8px;color:var(--mut);text-align:center;padding:2px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tbrow2{display:flex;align-items:flex-start;gap:3px}
 .tblabw{position:relative;width:26px;flex:0 0 26px}
 .tbl2{position:absolute;inset-inline-start:0;width:26px;text-align:center;font-size:8px;color:var(--mut);letter-spacing:-.3px;
@@ -1462,7 +1462,7 @@ function timelineView(){
       blocks+=`<div class="tbb2 s${st}${done?' done':''}" data-act="tbedit" data-id="${x.t.id}" style="top:${(a-cs)*ROW}px;height:${(b-a)*ROW-2}px">
         ${first?'<i class="tbh2 hs" data-h="s"></i>':''}${last?'<i class="tbh2 he" data-h="e"></i>':''}
         <b>${esc(x.t.title)}</b>${first?`<span>${to12(x.t.at)} · ${arNum(x.dur)}د</span>`:''}</div>`;});
-    const rng=to12(hmOf(start+cs*30))+'\u2013'+to12(hmOf(Math.min(end,start+ce*30)));
+    const rng=arNum(to12(hmOf(start+cs*30)));
     const nowIn=(nm>=start&&nm<=end)?Math.floor((nm-start)/30):-1;
     const nowHere=(nowIn>=cs&&nowIn<ce)?`<div class="tbnow2" style="top:${(nowIn-cs)*ROW}px"></div>`:'';
     cols+=`<div class="tbcol"><div class="tbch">${rng}</div>
