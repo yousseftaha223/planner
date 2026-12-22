@@ -949,7 +949,7 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
 .unsec .uitem:first-child{border-top:0}
 .unsec .ud{font-size:10px;color:var(--mut)}
 .unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:19';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:22';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -1575,11 +1575,11 @@ function countdown(ms){const m=Math.max(0,Math.round(ms/60000));const h=Math.flo
 /* seed */
 (function seed(){if(Object.keys(S.days).length)return;const k=K();S.types[k]='مختلط';
   day(k).tasks=[
-    {title:'مذاكرة بلوكين',min:'٤٠ دقيقة',max:'٣ ساعات',mins:180,big:true,domain:'مذاكرة',status:1},
-    {title:'أوردر لمكتب الشحن',min:'أوردر واحد',max:'٤٥ دقيقة',mins:45,out:true,domain:'أوردرات',status:0},
-    {title:'تمرين جيم',min:'٢٠ دقيقة',max:'ساعة',mins:60,out:true,domain:'جيم',status:0},
-    {title:'ميتينج التعافي',min:'حضور',max:'ساعة ونص',mins:90,domain:'تعافي',status:0},
-    {title:'قراءة ٣ صفحات',min:'٣ صفحات',max:'١٥ دقيقة',mins:15,domain:'قراءة',status:3}];
+    {id:'seed-1',title:'مذاكرة بلوكين',min:'٤٠ دقيقة',max:'٣ ساعات',mins:180,big:true,domain:'مذاكرة',status:1},
+    {id:'seed-2',title:'أوردر لمكتب الشحن',min:'أوردر واحد',max:'٤٥ دقيقة',mins:45,out:true,domain:'أوردرات',status:0},
+    {id:'seed-3',title:'تمرين جيم',min:'٢٠ دقيقة',max:'ساعة',mins:60,out:true,domain:'جيم',status:0},
+    {id:'seed-4',title:'ميتينج التعافي',min:'حضور',max:'ساعة ونص',mins:90,domain:'تعافي',status:0},
+    {id:'seed-5',title:'قراءة ٣ صفحات',min:'٣ صفحات',max:'١٥ دقيقة',mins:15,domain:'قراءة',status:3}];
   S.habits=[{id:'h0',label:'صلاة',anchor:'في وقتها'},{id:'h1',label:'أذكار الصباح والمساء',anchor:'بعد الفجر والمغرب'},
     {id:'h2',label:'ورد القرآن',anchor:'بعد الفجر'},{id:'h3',label:'استغفار ١٠٠',anchor:'بعد العصر'},
     {id:'h4',label:'قراءة ٣ صفحات',anchor:'قبل النوم'},{id:'h5',label:'حركة ٢٠ دقيقة',anchor:'بعد الغدا'},
@@ -1910,9 +1910,10 @@ function ringSvg(pct,size,stroke){
       style="transition:stroke-dashoffset .9s cubic-bezier(.22,.7,.3,1)"/></svg>`;
 }
 function topBar(){
-  const dt=today();
+  let dt=today();let night=false;
+  try{const kk=K();if(kk!==dkey(dt)){dt=parseKey(kk);night=true;}}catch(e){}
   return `<div class="top up"><div class="av">${esc((S.name||'ي')[0])}</div>
-    <div class="g"><b>${esc(S.name)}</b><span>${arDate(dt)} ${arNum(dt.getFullYear())}</span></div>
+    <div class="g"><b>${esc(S.name)}</b><span>${night?'ليلة ':''}${arDate(dt)} ${arNum(dt.getFullYear())}</span></div>
     <div class="loc">${esc((S.city.label||'').split('،')[0])}</div>
     <button class="tgl" data-act="theme" title="بدّل الوضع" aria-label="بدّل الوضع">${THEME==='light'
       ?'<svg viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.5 6.5 0 0 0 9.8 9.8z"/></svg>'
