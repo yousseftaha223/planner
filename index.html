@@ -889,9 +889,8 @@ body.tbdrag .tblk,body.tbdrag .tbh2{touch-action:none}
 .tblk.sel .tbh2.he{z-index:8}
 
 /* ================= week calendar (7 columns) ================= */
-.wkscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:6px}
+.wkscroll{overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:6px;max-height:62vh;overscroll-behavior:contain}
 .wkcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;direction:rtl}
-@media(min-width:640px){.wkcal{min-width:600px}}
 .wcol{position:relative;border-inline-start:1px solid var(--line);min-width:0}
 .wcol:first-child{border-inline-start:0}
 .wchd{position:sticky;top:0;z-index:7;background:var(--card);text-align:center;padding:6px 2px 5px;border-bottom:1px solid var(--line);cursor:pointer}
@@ -949,7 +948,23 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
 .unsec .uitem:first-child{border-top:0}
 .unsec .ud{font-size:10px;color:var(--mut)}
 .unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 08:29';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+
+/* موبايل: سكرول أفقي بعمود عريض — تابلت/لاب: ٧ أعمدة كاملة */
+@media(max-width:767px){
+  .wkcal{grid-template-columns:repeat(7,140px);min-width:980px}
+  .wblk b{font-size:10.5px}
+  .wblk i{font-size:9px}
+  .wchip{font-size:9.5px;padding:1px 5px}
+  .wchd b{font-size:10.5px}
+  .wchd span{font-size:14px}
+  .wchd i{font-size:8.5px}
+  .wblk{inset-inline:3px;border-inline-start-width:3px;padding:1px 5px}
+  .whl{font-size:8px}
+  .wkmob{display:block}
+}
+@media(min-width:768px){.wkcal{min-width:0}.wkmob{display:none}}
+.wkmob{font-size:10px;color:var(--mut);text-align:center;margin:0 2px 6px}
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 14:41';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -2274,7 +2289,8 @@ function weekView(){
       <button class="mini ico" data-act="wknav" data-d="1" aria-label="الأسبوع الجاي" title="الأسبوع الجاي">›</button>
       <button class="mini" data-act="wknav" data-d="0">الأسبوع ده</button>
     </div>
-    <div class="wkscroll up d2"><div class="wkcal">${cols}</div></div>
+    <div class="wkscroll up d2" id="wkscroll"><div class="wkcal">${cols}</div></div>
+    <div class="wkmob">← اسحب لليسار/اليمين تشوف باقي الأيام</div>
     <div class="wkhint">اسحب أي مهمة لعمود يوم تاني وهي تتغيّر ليومه. دوسة على اليوم في الهيدر تفتحه.</div>
     <div class="card up d3"><div class="row" style="flex-wrap:wrap">
       <span class="note">نوع اليوم (${arNum(base.getDate())}/${arNum(base.getMonth()+1)}):</span>
@@ -2552,6 +2568,13 @@ function paint(keepScroll){
   const h=TAB==='today'?todayView():TAB==='timeline'?timelineView():TAB==='week'?weekView():TAB==='goals'?goalsView():meView();
   document.getElementById('app').innerHTML=h+(EDIT?editSheet():'')+(TBS?tbSheet():'')+toastEl();
   if(TAB==='goals')drawWheel();
+  if(TAB==='week'){try{if(window.innerWidth<768){setTimeout(function(){try{
+    const sc=document.getElementById('wkscroll');const cd=document.querySelector('.wcol.nowday');
+    if(sc&&cd&&sc.dataset.auto!==K()){sc.dataset.auto=K();
+      const r=cd.getBoundingClientRect(),sr=sc.getBoundingClientRect();
+      const delta=(r.right-sr.right)+14;
+      if(Math.abs(delta)>2)sc.scrollLeft+=delta;}
+    }catch(e){}},60);}}catch(e){}}
   document.body.classList.toggle('boot',FIRST);FIRST=false;
   if(keepScroll===false){window.scrollTo(0,0);return;}
   window.scrollTo(0,y);
