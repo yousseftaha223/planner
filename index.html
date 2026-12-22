@@ -869,6 +869,81 @@ body[data-tl="3"] .tbcol2{background:transparent;border-radius:0}
 .bakrow .bk-t{color:var(--mut);white-space:nowrap}
 .bakrow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .bakrow i{font-style:normal;color:var(--mut);white-space:nowrap}
+
+/* ---- mobile touch: select then resize/move ---- */
+.tblk{inset-inline-start:0;touch-action:pan-y}
+.tblk.sel{touch-action:none}
+.tblk .tbh2{display:none}
+.tblk.sel .tbh2{display:block;height:24px;inset-inline-start:-4px;inset-inline-end:-4px;touch-action:none;z-index:6}
+.tblk.sel .tbh2.hs{top:-7px}
+.tblk.sel .tbh2.he{bottom:-7px}
+.tblk.sel .tbh2::after{width:36px;margin-left:-18px;height:4px;border-radius:3px;background:var(--tc);opacity:.9}
+.tblk.sel .tbh2.hs::after{top:10px}
+.tblk.sel .tbh2.he::after{bottom:10px}
+body.tbdrag{overflow:hidden;overscroll-behavior:none;touch-action:none}
+body.tbdrag .tblk,body.tbdrag .tbh2{touch-action:none}
+
+/* keep both resize handles clear of the ✓/× controls */
+.tblk.sel .tbctl{top:50%;bottom:auto;transform:translateY(-50%);inset-inline-end:4px}
+.tblk.sel .tbh2.hs{z-index:8}
+.tblk.sel .tbh2.he{z-index:8}
+
+/* ================= week calendar (7 columns) ================= */
+.wkscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:14px;background:var(--card);margin-bottom:6px}
+.wkcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:0;direction:rtl}
+@media(min-width:640px){.wkcal{min-width:600px}}
+.wcol{position:relative;border-inline-start:1px solid var(--line);min-width:0}
+.wcol:first-child{border-inline-start:0}
+.wchd{position:sticky;top:0;z-index:7;background:var(--card);text-align:center;padding:6px 2px 5px;border-bottom:1px solid var(--line);cursor:pointer}
+.wchd b{display:block;font-size:10px;font-weight:600;color:var(--mut)}
+.wchd span{display:block;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.wchd i{display:block;font-size:8px;font-style:normal;color:var(--mut);opacity:.85;white-space:nowrap;overflow:hidden}
+.wchd.now{background:var(--accsoft)}
+.wchd.now span{color:var(--acc)}
+.wchd.sel{box-shadow:inset 0 -2px 0 var(--acc)}
+.wun{display:flex;flex-wrap:wrap;gap:2px;padding:3px;border-bottom:1px solid var(--line);min-height:20px}
+.wchip{font-size:8.5px;line-height:1.5;padding:0 4px;border-radius:5px;background:var(--tcb);border:1px solid var(--tc);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;cursor:pointer;touch-action:none}
+.wmore{font-size:8px;color:var(--mut);align-self:center}
+.wbody{position:relative;touch-action:pan-y}
+.whrow{position:absolute;inset-inline:0;border-top:1px solid var(--line);opacity:.55}
+.whl{position:absolute;inset-inline-start:1px;font-size:7.5px;color:var(--mut);transform:translateY(-50%);font-variant-numeric:tabular-nums;pointer-events:none;opacity:.9}
+.whl i{font-style:normal;font-size:6px;margin-inline-start:1px}
+.wcol:not(:first-child) .whl{display:none}
+.wblk{position:absolute;inset-inline:2px;border-radius:5px;padding:1px 3px;overflow:hidden;cursor:pointer;touch-action:none;
+  background:var(--tcb);border-inline-start:3px solid var(--tc);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.wblk b{display:block;font-size:9.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wblk i{display:block;font-style:normal;font-size:8px;opacity:.75;color:var(--mut)}
+.wblk.done{opacity:.45}
+.wblk.s4{--tc:#D99200;--tcb:rgba(217,146,0,.18)}
+.wblk.s3{--tc:#2E8B52;--tcb:rgba(46,139,82,.15)}
+.wblk.s2{--tc:#C63B2E;--tcb:rgba(198,59,46,.14)}
+.wblk.s1{--tc:#2F6FC4;--tcb:rgba(47,111,196,.14)}
+.wchip.s4{--tc:#D99200;--tcb:rgba(217,146,0,.18)}
+.wchip.s3{--tc:#2E8B52;--tcb:rgba(46,139,82,.15)}
+.wchip.s2{--tc:#C63B2E;--tcb:rgba(198,59,46,.14)}
+.wchip.s1{--tc:#2F6FC4;--tcb:rgba(47,111,196,.14)}
+[data-theme=dark] .wblk.s4,[data-theme=dark] .wchip.s4{--tc:#FFC63D;--tcb:rgba(255,198,61,.18)}
+[data-theme=dark] .wblk.s3,[data-theme=dark] .wchip.s3{--tc:#4BD98A;--tcb:rgba(75,217,138,.17)}
+[data-theme=dark] .wblk.s2,[data-theme=dark] .wchip.s2{--tc:#FF7A6B;--tcb:rgba(255,122,107,.17)}
+[data-theme=dark] .wblk.s1,[data-theme=dark] .wchip.s1{--tc:#6AA8FF;--tcb:rgba(106,168,255,.17)}
+.wkhint{font-size:10.5px;color:var(--mut);text-align:center;margin:6px 2px 12px;line-height:1.7}
+body.wkdrag{user-select:none;-webkit-user-select:none}
+body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
+.wkghost{position:fixed;z-index:9999;pointer-events:none;font-size:10px;padding:3px 7px;border-radius:6px;
+  background:var(--acc);color:#02222a;font-weight:700;box-shadow:0 8px 20px rgba(0,0,0,.25);max-width:160px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wkdrop{outline:2px dashed var(--acc);outline-offset:-3px;background:var(--accsoft)}
+
+@media(max-width:639px){
+  .wkcal{min-width:0}
+  .wblk b{font-size:8px}
+  .wblk i{font-size:7px}
+  .wchip{font-size:7.5px;padding:0 2px}
+  .wchd b{font-size:8.5px}
+  .wchd span{font-size:12px}
+  .wchd i{font-size:7px}
+  .wblk{inset-inline:1px;border-inline-start-width:2px;padding:0 2px}
+}
 </style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
@@ -2073,23 +2148,28 @@ function weekView(){
   const ws=Number(S.weekStart==null?1:S.weekStart);
   const start=addDays(base,-((base.getDay()-ws+7)%7));
   const days=Array.from({length:7},(_,i)=>addDays(start,i));
-  const sel=dkey(base);
-  const strip=days.map(dt=>{const kk=dkey(dt),dd=S.days[kk]||{tasks:[]},pr=planPct(dd),ty=typeOf(kk);
-    return `<div class="wd ${kk===sel?'sel':''}" data-act="pick" data-k="${kk}">
-      <div class="d">${AR_SH[dt.getDay()]}</div><div class="n">${arNum(dt.getDate())}</div>
-      <div class="bar"><i style="width:${pr}%"></i></div>
-      <div class="ty">${ty?esc(ty):'—'}</div></div>`;}).join('');
+  const sel=dkey(base),todayK=K();
+  const H0=300,H1=1440,HH=42;              /* 5ص → 12ص */
+  const nH=Math.round((H1-H0)/60);
+  let lines='';
+  for(let h=5;h<24;h++){const top=(h*60-H0)/60*HH;
+    lines+=`<div class="whrow" style="top:${top}px"></div>`;
+    lines+=`<span class="whl" style="top:${top}px">${arNum(h%12===0?12:h%12)}<i>${h<12?'ص':'م'}</i></span>`;}
+  const cols=days.map(dt=>{const kk=dkey(dt),dd=S.days[kk]||{tasks:[]};
+    const all=(dd.tasks||[]).map((t,i)=>({t,i}));
+    const timed=all.filter(o=>o.t.at).map(o=>{const st=tmin(o.t.at),dur=Math.max(30,Math.ceil(totalMins(o.t)/30)*30);
+      return {o:o,top:(st-H0)/60*HH,h:Math.max(20,dur/60*HH-3)};});
+    const un=all.filter(o=>!o.t.at);
+    const blocks=timed.map(b=>{const t=b.o.t;
+      return `<div class="wblk s${starsOf(t)}${(t.status||0)===3?' done':''}${t.big?' big':''}" data-act="wkopen" data-k="${kk}" data-i="${b.o.i}" style="top:${b.top}px;height:${b.h}px">
+        <b>${esc(t.title)}</b><i>${to12(t.at)}${t.link?' · ميتنج':''}</i></div>`;}).join('');
+    const chips=un.length?`<div class="wun">${un.slice(0,3).map(o=>`<span class="wchip s${starsOf(o.t)}" data-act="wkopen" data-k="${kk}" data-i="${o.i}">${esc(o.t.title)}</span>`).join('')}${un.length>3?`<span class="wmore">+${arNum(un.length-3)}</span>`:''}</div>`:'';
+    return `<div class="wcol${kk===todayK?' nowday':''}" data-k="${kk}">
+      <div class="wchd${kk===todayK?' now':''}${kk===sel?' sel':''}" data-act="pick" data-k="${kk}">
+        <b>${AR_SH[dt.getDay()]}</b><span>${arNum(dt.getDate())}</span><i>${typeOf(kk)?esc(typeOf(kk)):'—'}</i></div>
+      ${chips}
+      <div class="wbody" data-k="${kk}" style="height:${nH*HH}px">${lines}${blocks}</div></div>`;}).join('');
   const d=dget(sel),ty=typeOf(sel);
-  const rows=sortRows((d.tasks||[]).map((t,i)=>({t,i})).filter(r=>matchFilter(r.t)));
-  const list=rows.length?rows.map(({t,i})=>{const st=t.status||0;
-    return `<div class="task s${starsOf(t)} ${st===3?'done':''} ${t.big?'big':''}" data-act="editw" data-k="${sel}" data-i="${i}">
-      <div class="ck s${st}" data-act="cyclew" data-k="${sel}" data-i="${i}">${st===3?'✓':''}</div>
-      <div class="bd"><div class="ti">${esc(t.title)}</div>
-        <div class="srow">${starChip(t)}</div>
-        <div class="mt"><span class="dm">${ic(t.domain,13)} ${esc(t.domain||'')}</span>${estMins(t)?`<span>${arNum(estMins(t))} د</span>`:''}</div></div>
-      <button class="mini ico danger" data-act="delw" data-k="${sel}" data-i="${i}" aria-label="امسح" title="امسح">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg></button></div>`;}).join('')
-    :`<div class="empty">${S.filter?'مفيش مهام بالفلتر ده في اليوم دا.':'فاضي — ضيف حاجة.'}</div>`;
   const done=days.reduce((a,dt)=>{const dd=S.days[dkey(dt)]||{tasks:[]};return a+dd.tasks.filter(t=>t.status===3).length;},0);
   const total=days.reduce((a,dt)=>{const dd=S.days[dkey(dt)]||{tasks:[]};return a+dd.tasks.length;},0);
   return `<div class="wrap">${topBar()}
@@ -2100,22 +2180,18 @@ function weekView(){
       <button class="mini ico" data-act="wknav" data-d="1" aria-label="الأسبوع الجاي" title="الأسبوع الجاي">›</button>
       <button class="mini" data-act="wknav" data-d="0">الأسبوع ده</button>
     </div>
-    <div class="card up d2"><div class="week">${strip}</div>
-      <div class="row" style="margin-top:12px;flex-wrap:wrap">
-        <span class="note">نوع اليوم:</span>
-        ${TYPES.map(x=>
-          `<button class="mini ${ty===x?'on':''}" data-act="settype" data-k="${sel}" data-t="${x}">${x}</button>`).join('')}
-      </div>
-      <div class="warn" style="margin-top:8px">${ty?esc(FORBID[ty]||''):'اختار نوع اليوم عشان يظهر الممنوع'}</div>
-    </div>
-    ${filterDrop()}
+    <div class="wkscroll up d2"><div class="wkcal">${cols}</div></div>
+    <div class="wkhint">اسحب أي مهمة لعمود يوم تاني وهي تتغيّر ليومه. دوسة على اليوم في الهيدر تفتحه.</div>
+    <div class="card up d3"><div class="row" style="flex-wrap:wrap">
+      <span class="note">نوع اليوم (${arNum(base.getDate())}/${arNum(base.getMonth()+1)}):</span>
+      ${TYPES.map(x=>`<button class="mini ${ty===x?'on':''}" data-act="settype" data-k="${sel}" data-t="${x}">${x}</button>`).join('')}
+    </div><div class="warn" style="margin-top:8px">${ty?esc(FORBID[ty]||''):'اختار نوع اليوم عشان يظهر الممنوع'}</div></div>
     <div class="sect up d3"><div class="hd"><h2>حركة الأسبوع</h2><span>${arNum((S.days[sel]&&S.days[sel].move)||0)} من ${arNum(S.moveGoal)} دقيقة</span></div>
       <div class="card"><div class="row"><span style="flex:1;font-size:13px">الجيم مش رفاهية في جدولك — هو اللي بيمنع الانهيار.</span>
         <button class="mini" data-act="move30">زوّد ٣٠ دقيقة</button></div></div></div>
-    <div class="sect up d3"><div class="hd"><h2>مهام ${sel===K()?'النهاردة':arDate(base)}</h2><span>${arNum(rows.length)}</span></div>
-      <div class="card">${list}
-        <div class="row" style="margin-top:8px"><input id="wt" placeholder="مهمة لليوم ده…" style="flex:1">
-          <button class="btn" data-act="addtask2" data-k="${sel}">+</button></div></div>
+    <div class="sect up d3"><div class="hd"><h2>مهام ${sel===K()?'النهاردة':arDate(base)}</h2></div>
+      <div class="card"><div class="row" style="margin-top:2px"><input id="wt" placeholder="مهمة لليوم ده…" style="flex:1">
+        <button class="btn" data-act="addtask2" data-k="${sel}">+</button></div></div>
     </div>
   </div>${navBar()}`;
 }
@@ -2265,8 +2341,10 @@ function timelineView(){
   const k=K(),d=dget(k);
   const wk=(d.sleep&&validHM(d.sleep.wake))?d.sleep.wake:(S.wake||wakeAvg().hm||'06:00');
   const bd=(d.sleep&&validHM(d.sleep.bed))?d.sleep.bed:(S.bed||'03:00');
-  let start=Math.floor(tmin(wk)/60)*60,end=Math.ceil(tmin(bd)/60)*60;
-  if(end<=start)end+=1440;
+  const dstart=(function(){const v=(typeof S!=='undefined'&&S.dayStart)?tmin(S.dayStart):300;return isNaN(v)?300:v;})();
+  let start=Math.min(dstart,Math.floor(tmin(wk)/60)*60);
+  let end=Math.max(1440,Math.ceil(tmin(bd)/60)*60);
+  if(end<=start)end=start+1440;
   const timed=(d.tasks||[]).filter(t=>t.at).map(t=>{let s0=Math.round(tmin(t.at)/30)*30;
     if(s0<start&&s0+1440<=end)s0+=1440;
     return{t:t,st:s0,dur:Math.max(30,Math.ceil(totalMins(t)/30)*30)};});
@@ -2435,6 +2513,8 @@ document.addEventListener('click',e=>{
     let dv=parseInt((document.getElementById('tbdur')||{}).value,10);
     if(isNaN(dv)||dv<30)dv=60;if(dv>720)dv=720;
     t.at=at;t.mins=dv;TBS=null;save();paint();toast('اتحطت في '+to12(at));return;}
+  if(a==='wkopen'){
+    EDIT={k:b.dataset.k,i:+b.dataset.i};S.activeDay=b.dataset.k;save();paint();return;}
   if(a==='tbedit'){if(Date.now()-JUSTDRAG<420)return;
     SEL=(SEL===b.dataset.id)?null:b.dataset.id;paint();return;}
   if(a==='tbclose'){const dd=day(K());const t=(dd.tasks||[]).find(x=>x.id===b.dataset.id);
@@ -2681,6 +2761,8 @@ document.addEventListener('pointerdown',e=>{
   if(!document.getElementById('tline'))return;
   const h=e.target.closest('.tbh2');
   if(h){const blk=h.closest('.tblk');if(!blk)return;
+    if(e.cancelable)e.preventDefault();
+    try{h.setPointerCapture(e.pointerId);}catch(_){}
     DR={mode:'resize',edge:h.dataset.h,id:blk.dataset.id,y0:e.clientY};JUSTDRAG=Date.now();
     document.body.classList.add('tbdrag');return;}
   const it=e.target.closest('.ditem'),bk=e.target.closest('.tblk');
@@ -2732,6 +2814,53 @@ function tbEnd(e){
   save();paint();toast('المدة بقت '+arNum(t.mins)+' د');
 }
 document.addEventListener('pointerup',tbEnd);
+
+/* ---------- week calendar: open + drag between days ---------- */
+let WK=null,WKG=null;
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.wblk,.wchip');if(!b)return;
+  const k=b.dataset.k,i=+b.dataset.i;if(!k||isNaN(i))return;
+  WK={k:k,i:i,x0:e.clientX,y0:e.clientY,on:false};
+  try{b.setPointerCapture(e.pointerId);}catch(_){}
+},{passive:true});
+document.addEventListener('pointermove',e=>{
+  if(!WK)return;
+  const dx=e.clientX-WK.x0,dy=e.clientY-WK.y0;
+  if(!WK.on){if(Math.abs(dx)+Math.abs(dy)<9)return;
+    WK.on=true;document.body.classList.add('wkdrag');
+    const t=(day(WK.k).tasks||[])[WK.i];
+    WKG=document.createElement('div');WKG.className='wkghost';WKG.textContent=t?t.title:'';
+    document.body.appendChild(WKG);}
+  if(WKG){WKG.style.left=(e.clientX+8)+'px';WKG.style.top=(e.clientY-18)+'px';}
+  document.querySelectorAll('.wkdrop').forEach(o=>o.classList.remove('wkdrop'));
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const body=el&&el.closest?el.closest('.wbody'):null;
+  if(body)body.parentElement.classList.add('wkdrop');
+  if(e.cancelable)e.preventDefault();
+},{passive:false});
+document.addEventListener('pointerup',e=>{
+  if(!WK)return;const w=WK;WK=null;
+  document.body.classList.remove('wkdrag');
+  if(WKG){WKG.remove();WKG=null;}
+  document.querySelectorAll('.wkdrop').forEach(o=>o.classList.remove('wkdrop'));
+  const el=document.elementFromPoint(e.clientX,e.clientY);
+  const body=el&&el.closest?el.closest('.wbody'):null;
+  try{window.__wkdbg={on:w.on,el:el?el.className:'none',body:!!body};}catch(_){}
+  if(!w.on)return;
+  if(!body)return;
+  const dstK=body.dataset.k;
+  const rect=body.getBoundingClientRect();
+  const rel=Math.max(0,e.clientY-rect.top);
+  const mins=300+Math.round(rel/42*60/30)*30;
+  const src=day(w.k);const t=(src.tasks||[])[w.i];if(!t)return;
+  const copy=Object.assign({},t);
+  if(dstK!==w.k||t.at){copy.at=hmOf(Math.min(23*60+30,Math.max(300,mins)));}
+  src.tasks.splice(w.i,1);
+  const dst=day(dstK);dst.tasks=dst.tasks||[];dst.tasks.push(copy);
+  stampChanges();save();paint();
+  toast(dstK===w.k?('بقت '+to12(copy.at)):('اتنقلت لـ '+arDate(parseKey(dstK))));
+});
+
 document.addEventListener('pointercancel',e=>{if(DRT){clearTimeout(DRT);DRT=null;}DR=null;
   document.body.classList.remove('tbdrag');if(DRGHOST){DRGHOST.remove();DRGHOST=null;}});
 (function(){try{const q=new URLSearchParams(location.search);
