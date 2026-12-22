@@ -944,7 +944,8 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
   .wchd i{font-size:7px}
   .wblk{inset-inline:1px;border-inline-start-width:2px;padding:0 2px}
 }
-</style></head><body><div id="app"></div><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+.verline{font-size:9.5px;color:var(--mut);text-align:center;opacity:.8;margin:2px 0 8px;font-variant-numeric:tabular-nums}
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:13';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(r){if(r&&r.update)r.update();}).catch(function(){});});}</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -2237,6 +2238,7 @@ function meView(){
   const pt=prayerTimes(today(),S.city.lat,S.city.lon);
   const times=PR.map(([key,label])=>`<span class="pt"><b>${label}</b> ${pstr(pt[key])}</span>`).join('');
   return `<div class="wrap me-wrap">${topBar()}
+    <div class="verline">نسخة ${esc((typeof window!=='undefined'&&window.__BUILD)||'—')}</div>
     <h1 class="up d1">أنا و<em>الإعدادات</em></h1>
     <div class="me-col">
     <div class="card up d2"><div class="hd"><h2>بياناتك</h2></div>
@@ -2394,7 +2396,7 @@ function timelineView(){
   return `<div class="wrap">
     ${topBar()}
     <h1 class="up d1">خط <em>اليوم</em></h1>
-    <div class="up d1 sub">من ${to12(hmOf(start))} لـ ${to12(hmOf(end))} · ${arNum(timed.length)} بلوك · ${arNum(unplaced.length)} من غير وقت</div>
+    <div class="up d1 sub">من ${to12(hmOf(start))} لـ ${to12(hmOf(end%1440))}${end>1440?' (بعد نص الليل)':''} · ${arNum(timed.length)} بلوك · ${arNum(unplaced.length)} من غير وقت</div>
     <div class="card tcard up d2"><div class="tline" id="tline">${grid}</div></div>
     <div class="tbhint">اسحب البلوك لفوق أو تحت تنقله، واسحب طرفه من فوق أو تحت تطوّله أو تقصّره. دوسة على البلوك تفتح التعديل السريع.</div>
     <div class="tbcard up d3"><div class="tbh2">مهام النهاردة من غير وقت <span>${arNum(unplaced.length)}</span></div>${side}</div>
