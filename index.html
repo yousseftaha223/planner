@@ -945,7 +945,11 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
   .wblk{inset-inline:1px;border-inline-start-width:2px;padding:0 2px}
 }
 .verline{font-size:9.5px;color:var(--mut);text-align:center;opacity:.8;margin:2px 0 8px;font-variant-numeric:tabular-nums}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:13';if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(r){if(r&&r.update)r.update();}).catch(function(){});});}</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+.unsec .uitem{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+.unsec .uitem:first-child{border-top:0}
+.unsec .ud{font-size:10px;color:var(--mut)}
+.unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:15';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -1407,7 +1411,9 @@ const dkey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d;};
 const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x;};
 const parseKey=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);};
-const K=()=>dkey(today());
+const K=()=>{try{const n=new Date();const ds=(typeof S!=='undefined'&&S&&S.dayStart)?String(S.dayStart):'05:00';
+  const hh=parseInt(ds.split(':')[0],10);const cut=isNaN(hh)?5:hh;
+  const d=new Date(n);d.setHours(0,0,0,0);if(n.getHours()<cut)d.setDate(d.getDate()-1);return dkey(d);}catch(e){return dkey(today());}};
 function emptyDay(){return {tasks:[],habits:{},supp:{},mood:null,sleep:{bed:'',wake:''},dump:[],move:0};}
 function dget(k){k=k||K();return (S.days&&S.days[k])||emptyDay();}
 function pruneEmptyDays(){let ch=false;
@@ -1718,13 +1724,17 @@ function bedLeft(){
   const b=bedAvg();const target=b.mins;
   const n=new Date(),now=n.getHours()*60+n.getMinutes();
   let diff=target-((target>1440&&now<720)?now+1440:now);
+  const passed=(diff<0);
   if(diff<0)diff+=1440;
   const h=Math.floor(diff/60),m=diff%60;
   let t2;
   if(diff<=0)t2='عدّيت وقت نومك';
   else if(h<=0)t2=arNum(m)+' دقيقة';
   else t2=arNum(h)+' '+(h===1?'ساعة':h===2?'ساعتين':h<=10?'ساعات':'ساعة')+(m?' و'+arNum(m)+' دقيقة':'');
-  return{diff:diff,h:h,m:m,txt:t2};
+  if(passed){const od=1440-diff,oh=Math.floor(od/60),om=od%60;
+    const ot=(oh?arNum(oh)+' '+(oh===1?'ساعة':oh===2?'ساعتين':oh<=10?'ساعات':'ساعة'):'')+(om?(oh?' و':'')+arNum(om)+' دقيقة':'');
+    return{diff:od,h:oh,m:om,passed:true,txt:'فات معاد نومك بـ'+ot};}
+  return{diff:diff,h:h,m:m,passed:false,txt:t2};
 }
 function stripHtml(d){
   const live=(d.tasks||[]).filter(t=>(t.status||0)<3);
@@ -2042,12 +2052,17 @@ function todayView(){
       ${typeOf(k)?('نوع اليوم '+esc(typeOf(k))+' · <span class="warn">'+esc(FORBID[typeOf(k)]||'')+'</span>'):'اختار نوع اليوم من «أسبوعي»'}</div>
     <div class="card hero up d2"><div class="glow"></div>
       <div class="hdon">${donutHtml(d)}
-        <div class="hsleep"><span>باقي لحد ما تنام</span><b>${bl.txt}</b><i>نومك المعتاد ~ ${to12(bedAvg().hm)}${bedAvg().est?' (تقديري)':''}</i></div>
+        <div class="hsleep"><span>${bl.passed?'فات معاد النوم':'باقي لحد ما تنام'}</span><b>${bl.txt}</b><i>نومك المعتاد ~ ${to12(bedAvg().hm)}${bedAvg().est?' (تقديري)':''}</i></div>
       </div>
       <div class="hrows">${stripHtml(d)}</div>
     </div>
     ${(function(){const w=dayWarns(d);return w.length?`<div class="dwarn up d2">${w.map(x=>`<div class="dwrow"><svg viewBox="0 0 24 24"><path d="M12 3.5 21 20H3z"/><path d="M12 10v4M12 17h.01"/></svg><span>${esc(x)}</span></div>`).join('')}</div>`:'';})()}
     ${filterDrop()}
+    ${(function(){try{const un=tbUnfinished();if(!un.length)return '';
+      return `<div class="sect up d3 unsec"><div class="hd"><h2>مهام غير منتهية</h2><span>${arNum(un.length)}</span></div>
+        <div class="card">${un.map(o=>`<div class="uitem s${starsOf(o.t)}"><span class="ds">${'★'.repeat(starsOf(o.t))}</span>
+          <b>${esc(o.t.title)}</b><span class="ud">${esc(o.k.slice(5))}</span>
+          <span class="ubtns"><button class="mini" data-act="umove" data-k="${o.k}" data-i="${o.i}" data-to="0">النهاردة</button><button class="mini" data-act="umove" data-k="${o.k}" data-i="${o.i}" data-to="1">بكرة</button></span></div>`).join('')}</div></div>`;}catch(e){return '';}})()}
     <div class="sect up d3"><div class="hd"><h2>مهام النهاردة</h2><span>${arNum(doneN)}/${arNum(rows.length)}</span></div>
       <div class="loadbar ${over?'over':''}"><span>${L.big.length?'★ '+esc(L.big[0].title):'دوس ★ على المهمة الكبيرة'}</span>
         <span>${arNum(fmins)} / ${arNum(S.dayCap||300)} د</span></div>
@@ -2156,6 +2171,14 @@ function weekView(){
   for(let h=5;h<24;h++){const top=(h*60-H0)/60*HH;
     lines+=`<div class="whrow" style="top:${top}px"></div>`;
     lines+=`<span class="whl" style="top:${top}px">${arNum(h%12===0?12:h%12)}<i>${h<12?'ص':'م'}</i></span>`;}
+  try{let ch=false;days.forEach(dt=>{const kk=dkey(dt);const pd=S.days[dkey(addDays(dt,-7))];
+    if(!pd||!Array.isArray(pd.tasks))return;
+    pd.tasks.filter(t=>t.rep&&t.repId).forEach(r=>{
+      if(!S.days[kk])S.days[kk]={tasks:[]};
+      const dd2=S.days[kk];if(!Array.isArray(dd2.tasks))dd2.tasks=[];
+      if(!dd2.tasks.some(x=>x.repId===r.repId)){
+        dd2.tasks.push(Object.assign({},JSON.parse(JSON.stringify(r)),{status:0}));ch=true;}});});
+    if(ch){stampChanges();save();}}catch(e){}
   const cols=days.map(dt=>{const kk=dkey(dt),dd=S.days[kk]||{tasks:[]};
     const all=(dd.tasks||[]).map((t,i)=>({t,i}));
     const timed=all.filter(o=>o.t.at).map(o=>{const st=tmin(o.t.at),dur=Math.max(30,Math.ceil(totalMins(o.t)/30)*30);
@@ -2526,7 +2549,7 @@ document.addEventListener('click',e=>{
   if(a==='tbslot'){return;}
   if(a==='umove'){
     const src=day(b.dataset.k),i=+b.dataset.i,t=(src.tasks||[])[i];if(!t)return;
-    const off=+b.dataset.to||0;const tk=dkey(addDays(today(),off));const dst=day(tk);
+    const off=+b.dataset.to||0;const tk=off===0?K():dkey(addDays(parseKey(K()),off));const dst=day(tk);
     if(tk===b.dataset.k)return;
     t.moved=(t.moved||0)+1;t.at='';t.status=0;
     src.tasks.splice(i,1);dst.tasks.push(t);save();paint();
@@ -2805,7 +2828,7 @@ function tbEnd(e){
     const s0=tbSlotAt(e.clientX,e.clientY);if(s0==null)return;
     t.at=hmOf(TBSTART+s0*30);if(!t.mins||t.mins<30)t.mins=60;
     save();paint();toast('اتحطت '+to12(t.at));return;}
-  const sIdx=Math.round(tmin(t.at)/30),eIdx=sIdx+Math.max(1,Math.ceil(totalMins(t)/30));
+  const sIdx=Math.round((tmin(t.at)-TBSTART)/30),eIdx=sIdx+Math.max(1,Math.ceil(totalMins(t)/30));
   const dr2=Math.round((e.clientY-dr.y0)/TBROW);
   if(!dr2)return;
   const trip=tripMins(t);
@@ -2865,13 +2888,8 @@ document.addEventListener('pointerup',e=>{
 
 document.addEventListener('pointercancel',e=>{if(DRT){clearTimeout(DRT);DRT=null;}DR=null;
   document.body.classList.remove('tbdrag');if(DRGHOST){DRGHOST.remove();DRGHOST=null;}});
-(function(){try{const q=new URLSearchParams(location.search);
-  const pr=prefsGet(),t=q.get('theme');
-  if((t==='dark'||t==='light')&&pr.theme!=='dark'&&pr.theme!=='light')THEME=t;
-  const tb=q.get('tab');
-  if(['today','timeline','week','goals','me'].indexOf(tb)>-1)TAB=tb;
-  else if(['today','timeline','week','goals','me'].indexOf(pr.tab)>-1)TAB=pr.tab;
-  const tl=q.get('tl');if(tl)document.body.dataset.tl=tl;}catch(e){}})();
+(function(){try{const pr=prefsGet();
+  if(['today','timeline','week','goals','me'].indexOf(pr.tab)>-1)TAB=pr.tab;}catch(e){}})();
 rollover();
 setTheme(THEME);paint();
 try{if(window.__syncBoot)window.__syncBoot();}catch(_){}
