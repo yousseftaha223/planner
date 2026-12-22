@@ -949,7 +949,7 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
 .unsec .uitem:first-child{border-top:0}
 .unsec .ud{font-size:10px;color:var(--mut)}
 .unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:15';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:19';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -966,7 +966,7 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
   function cfg() { try { return JSON.parse(lsGet(CFG_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function setCfg(c) { lsSet(CFG_KEY, JSON.stringify(c)); }
   function meta() { try { return JSON.parse(lsGet(META_KEY) || '{}') || {}; } catch (e) { return {}; } }
-  function setMeta(m) { lsSet(META_KEY, JSON.stringify(m)); }
+  function setMeta(m) { var c = meta(); for (var k in m) c[k] = m[k]; lsSet(META_KEY, JSON.stringify(c)); }
   function patchMeta(o) { var m = meta(); for (var k in o) m[k] = o[k]; setMeta(m); }
 
   function weight(o) {
@@ -1160,11 +1160,32 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
           inflight = false;
           if (conflictRetry < 6) {
             conflictRetry++;
-            setMeta({ rev: j.rev || 0 });
-            dirtyAt = dirtyAt || Date.now();
-            setStatus('pending');
-            schedulePush();
-            return;
+            return fetch(baseUrl() + '/state', {
+              headers: { 'Authorization': 'Bearer ' + cfg().code }, cache: 'no-store'
+            }).then(function (r2) { return r2.ok ? r2.json() : null; }).then(function (j2) {
+              try {
+                if (j2 && j2.state) {
+                  var inc = typeof j2.state === 'string' ? JSON.parse(j2.state) : j2.state;
+                  var lc = getS();
+                  if (lc && inc) {
+                    callBackup('قبل دمج نسخة السحابة');
+                    var mg = null;
+                    try { if (typeof mergeStates === 'function') mg = mergeStates(lc, inc); } catch (e) { mg = null; }
+                    if (mg) {
+                      applying = true;
+                      Object.keys(lc).forEach(function (k) { delete lc[k]; });
+                      Object.assign(lc, mg);
+                      applying = false;
+                      callSave(); callPaint();
+                    }
+                  }
+                  setMeta({ rev: j2.rev || 0 });
+                } else { setMeta({ rev: j.rev || 0 }); }
+              } catch (e) { setMeta({ rev: j.rev || 0 }); }
+              dirtyAt = Date.now();
+              setStatus('pending');
+              schedulePush();
+            });
           }
           conflictRetry = 0;
           setStatus('error', 'تعارض متكرر');
@@ -1353,6 +1374,7 @@ const HIST={u:[],r:[],last:null,skip:false};
 const snapOf=()=>{try{return JSON.stringify(S);}catch(e){return null;}};
 HIST.last=snapOf();
 const save=()=>{
+  try{dedupeDays();}catch(e){}
   try{stampChanges();}catch(e){}
   try{const cur=snapOf();
     if(!HIST.skip&&HIST.last&&HIST.last!==cur){HIST.u.push(HIST.last);if(HIST.u.length>60)HIST.u.shift();HIST.r.length=0;}
@@ -1391,6 +1413,21 @@ function updHistUI(){
 const DELKEY='yt_del_v1';
 function readDelKey(){try{return JSON.parse(localStorage.getItem(DELKEY)||'{}')||{};}catch(e){return {};}}
 function writeDelKey(m){try{localStorage.setItem(DELKEY,JSON.stringify(m||{}));}catch(e){}}
+
+function dedupeDays(){
+  var changed=false;
+  Object.keys(S.days||{}).forEach(function(k){
+    var dd=S.days[k];if(!dd||!Array.isArray(dd.tasks))return;
+    var seen={},out=[];
+    dd.tasks.forEach(function(t){
+      var key=('t:'+((t&&t.title)||'')+'|'+((t&&t.domain)||'')+'|'+((t&&t.mins)||0)+'|'+((t&&t.at)||''));
+      if(seen[key]){changed=true;return;}
+      seen[key]=1;out.push(t);
+    });
+    if(out.length!==dd.tasks.length)dd.tasks=out;
+  });
+  return changed;
+}
 function tombMerge(a,b){const o={};[a||{},b||{}].forEach(m=>{Object.keys(m).forEach(k=>{o[k]=Math.max(o[k]||0,+m[k]||0);});});return o;}
 function tomb(id){if(!id)return;S.del=tombMerge(S.del,{});S.del[id]=Date.now();
   const ks=Object.keys(S.del);if(ks.length>500){ks.sort((x,y)=>S.del[x]-S.del[y]).slice(0,ks.length-500).forEach(k=>delete S.del[k]);}
