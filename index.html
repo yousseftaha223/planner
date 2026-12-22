@@ -949,7 +949,7 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
 .unsec .uitem:first-child{border-top:0}
 .unsec .ud{font-size:10px;color:var(--mut)}
 .unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 06:42';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 08:29';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -1414,6 +1414,38 @@ const DELKEY='yt_del_v1';
 function readDelKey(){try{return JSON.parse(localStorage.getItem(DELKEY)||'{}')||{};}catch(e){return {};}}
 function writeDelKey(m){try{localStorage.setItem(DELKEY,JSON.stringify(m||{}));}catch(e){}}
 
+
+function dupKey(t){
+  if(!t)return '';
+  return ((t.title||'').trim()+'|'+((t.domain||'')+'|'+((t.at||''))));
+}
+function hasDup(d,t){
+  const key=dupKey(t);if(!key)return false;
+  return (d.tasks||[]).some(function(x){return dupKey(x)===key;});
+}
+function dupeList(){
+  const out=[];
+  Object.keys(S.days||{}).forEach(function(k){
+    const dd=S.days[k];if(!dd||!Array.isArray(dd.tasks))return;
+    const seen={};
+    dd.tasks.forEach(function(t,i){
+      const key=dupKey(t)+'|'+((t.status||0));
+      if(seen[key]!==undefined){out.push({k:k,i:i,t:t,first:seen[key]});}
+      else seen[key]=i;
+    });
+  });
+  return out;
+}
+function cleanDupes(){
+  const list=dupeList();if(!list.length)return 0;
+  const byDay={};list.forEach(function(o){(byDay[o.k]=byDay[o.k]||[]).push(o.i);});
+  Object.keys(byDay).forEach(function(k){
+    const dd=S.days[k];if(!dd)return;
+    byDay[k].sort(function(a,b){return b-a;}).forEach(function(i){dd.tasks.splice(i,1);});
+  });
+  save();
+  return list.length;
+}
 function dedupeDays(){
   var changed=false;
   Object.keys(S.days||{}).forEach(function(k){
@@ -2360,6 +2392,11 @@ function meView(){
     </div>
     ${(window.__syncCard?window.__syncCard():'')}
     ${bakCard()}
+    ${(function(){try{const n=dupeList().length;if(!n)return '';
+      return `<div class="card up d5"><div class="hd"><h2>مهام مكررة</h2><span>${arNum(n)}</span></div>
+        <div class="note">في ${arNum(n)} مهمة مكررة (نفس العنوان والتصنيف والوقت وحالة الإنجاز في نفس اليوم، بـid مختلف). النسخة الأولى بتفضل، والمكرر بيتشال.</div>
+        <div class="row" style="margin-top:10px"><button class="mini" data-act="cleandupe">نضّف المكرر (${arNum(n)})</button>
+        <span class="note" style="flex:1">بتتعمل نسخة احتياطية تلقائي قبل التنضيف.</span></div></div>`;}catch(e){return '';}})()}
     </div>
   </div>${navBar()}`;
 }
@@ -2618,6 +2655,13 @@ document.addEventListener('click',e=>{
   if(a==='setsort'){const v=b.dataset.v;
     if(v==='manual'){toast('اسحب أو استخدم ↑↓ في تعديل المهمة');return;}
     S.sort=v;save();paint();return;}
+  if(a==='cleandupe'){
+    const n=dupeList().length;
+    if(!n){toast('مفيش مهام مكررة');return;}
+    backup('قبل تنضيف المكرر');
+    const removed=cleanDupes();
+    toast('اتشال '+arNum(removed)+' مهمة مكررة',true);
+    return;}
   if(a==='clearmanual'){S.manOrder=[];save();paint();toast('رجع للترتيب التلقائي');return;}
   if(a==='up'||a==='down'){
     const kk=K(),dd=day(kk);
@@ -2725,6 +2769,7 @@ document.addEventListener('click',e=>{
     const at=atRaw.trim()?parseTime(atRaw):'';
     if(atRaw.trim()&&!at){toast('الوقت مش مفهوم — جرّب 3 أو 3.30 أو 10 م');return;}
     const first=document.getElementById('nfirst').value.trim();
+    if(hasDup(d,{title:t,domain:dom,at:at})){toast('المهمة دي موجودة خلاص النهاردة');return;}
     const noBig=!d.tasks.some(x=>x.big&&(x.status||0)<3);
     const wantBig=(document.getElementById('nbig')||{}).value==='1';
     d.tasks.push({id:uid(),title:t,min:document.getElementById('nmin').value.trim(),mins:mn,domain:dom,
@@ -2734,6 +2779,7 @@ document.addEventListener('click',e=>{
     return;}
   if(a==='addtask2'){const dd=day(b.dataset.k),t=document.getElementById('wt').value.trim();
     if(!t){toast('اكتب اسم المهمة الأول');return;}
+    if(hasDup(dd,{title:t,domain:'إدارة',at:''})){toast('المهمة دي موجودة خلاص في اليوم ده');return;}
     dd.tasks.push({id:uid(),title:t,min:'',mins:0,domain:'إدارة',big:false,status:0,moved:0});save();paint();return;}
   if(a==='cyclew'){const dd=day(b.dataset.k),t=dd.tasks[+b.dataset.i];
     if(t){t.status=((t.status||0)+1)%4;save();paint();}return;}
@@ -2744,6 +2790,7 @@ document.addEventListener('click',e=>{
   if(a==='dumpadd'){const v=document.getElementById('dmp').value.trim();if(!v)return;
     d.dump=d.dump||[];d.dump.push({text:v});save();paint();return;}
   if(a==='dump2task'){const x=d.dump[+b.dataset.i];if(!x)return;
+    if(hasDup(d,{title:x.text,domain:'إدارة',at:''})){d.dump.splice(+b.dataset.i,1);save();paint();toast('كانت موجودة خلاص — اتشالت من المعلّق');return;}
     d.tasks.push({id:uid(),title:x.text,min:'',mins:0,domain:'إدارة',big:false,status:0,moved:0});
     d.dump.splice(+b.dataset.i,1);save();paint();return;}
   if(a==='dumpdel'){d.dump.splice(+b.dataset.i,1);save();paint();return;}
