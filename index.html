@@ -949,7 +949,7 @@ body.wkdrag .wblk,body.wkdrag .wchip{touch-action:none}
 .unsec .uitem:first-child{border-top:0}
 .unsec .ud{font-size:10px;color:var(--mut)}
 .unsec .ubtns{display:flex;gap:4px;margin-inline-start:auto}
-</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 04:22';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
+</style></head><body><div id="app"></div><script>window.__BUILD='v5 · 22/12 05:19';(function(){if(!('serviceWorker' in navigator))return;var done=false;function reloadOnce(){if(done)return;done=true;try{var t=+(sessionStorage.getItem('yt_rl')||0);if(Date.now()-t<8000)return;sessionStorage.setItem('yt_rl',Date.now());}catch(e){}location.reload();}window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(r){window.__swReg=r;if(r.update)r.update().catch(function(){});}).catch(function(){});});navigator.serviceWorker.addEventListener('controllerchange',reloadOnce);function chk(){try{if(document.visibilityState!=='visible')return;if(window.__swReg&&window.__swReg.update)window.__swReg.update().catch(function(){});}catch(e){}}document.addEventListener('visibilitychange',chk);window.addEventListener('focus',chk);setInterval(chk,60000);})();</script><script>/* ---------- يومي · مزامنة عبر Cloudflare Worker ----------
    التخزين المحلي (localStorage) هو الطبقة الأولى دايمًا.
    السيرفر نسخة احتياطية + مزامنة بين الأجهزة، ومش بيمنع التطبيق يشتغل لوحده. */
 (function () {
@@ -2591,7 +2591,7 @@ document.addEventListener('click',e=>{
     if(tk===b.dataset.k)return;
     t.moved=(t.moved||0)+1;t.at='';t.status=0;
     src.tasks.splice(i,1);dst.tasks.push(t);save();paint();
-    toast(off===0?'نزلت النهاردة':off===1?'نزلت بكرة':'نزلت بعده');return;}
+    toast(off===0?'نزلت النهاردة':off===1?'نزلت بكرة':'نزلت بعده',true);return;}
   if(a==='sheetbg'){if(e.target===b){EDIT=null;TBS=null;paint();}return;}
   if(a==='closedit'){EDIT=null;paint();return;}
   if(a==='fdrop'){
